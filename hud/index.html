@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BOBBYINTEL // KINETIC HUD</title>
+<style>
+body{background:#0b1020;color:#dbe4ff;font-family:Consolas,monospace;margin:0;padding:16px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:#7f8db3;font-size:12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.card{background:#131a30;border:1px solid #2a3567;border-radius:8px;padding:12px}
+.card h2{font-size:13px;color:#8fd0ff;margin:0 0 8px;text-transform:uppercase}
+.pill{display:inline-block;padding:2px 10px;border-radius:20px;font-size:12px;background:#223}
+.btn{background:#1e2c5e;color:#fff;border:1px solid #3d55a5;border-radius:6px;padding:6px 10px;margin:2px;cursor:pointer;font-family:inherit}
+.btn:hover{background:#2a3d7d}
+table{width:100%;font-size:12px;border-collapse:collapse}
+td,th{border-bottom:1px solid #223;padding:4px;text-align:left}
+.bar{height:8px;background:#2a3567;border-radius:4px}.bar>i{display:block;height:8px;background:#5aa9ff;border-radius:4px}
+pre{white-space:pre-wrap;font-size:12px}
+.muted{color:#7f8db3}
+a{color:#8fd0ff}
+</style>
+</head>
+<body>
+<h1>BOBBYINTEL // KINETIC HUD</h1>
+<div class="sub" title="Single page dashboard. All backend features wired here.">Single-page dashboard // backend: <span id="health" class="muted">checking</span></div>
+<div title="Research worker controls and manual actions">
+<button class="btn" onclick="loadAll()" title="Reload every panel from the API">Refresh</button>
+<button class="btn" onclick="post(\"research/start\")" title="Ask the worker to resume research">Start Research</button>
+<button class="btn" onclick="post(\"research/stop\")" title="Ask the worker to pause">Stop Research</button>
+<button class="btn" onclick="post(\"bookmarks/deduplicate\")" title="Run deduplication">Deduplicate</button>
+<button class="btn" onclick="post(\"categories/refresh\")" title="Rebuild category clusters">Refresh Categories</button>
+<button class="btn" onclick="location.href=\"database/download\"" title="Download the raw bookmarks.db SQLite file">Download DB</button>
+<span id="status" class="muted" title="Worker state"></span>
+</div>
+<div class="grid" style="margin-top:12px">
+<div class="card"><h2 title="Totals across the whole intel store">Battle cards</h2><div id="cards">loading</div></div>
+<div class="card"><h2 title="Harvest velocity, last 30 days">Timeline</h2><div id="timeline">loading</div></div>
+<div class="card"><h2 title="Bookmark distribution across clusters">Categories</h2><div id="cats">loading</div></div>
+<div class="card"><h2 title="Top tags by bookmark count">Tags</h2><div id="tags">loading</div></div>
+<div class="card"><h2 title="Cluster topology summary">Graph</h2><div id="graph">loading</div></div>
+<div class="card"><h2 title="Newest ingested bookmarks">Live feed</h2><div id="feed">loading</div></div>
+<div class="card"><h2 title="Backend-generated system lines">System logs</h2><pre id="logs">loading</pre></div>
+<div class="card"><h2 title="Search the intel store">Search</h2><input id="q" placeholder="query" style="width:70%" title="Matches URL and titles" /><button class="btn" onclick="search()" title="Run search">Go</button><div id="results"></div></div>
+</div>
+<script>
+async function j(p){const r=await fetch(p);return r.json();}
+function bars(el,rows,k,v){const m=Math.max(...rows.map(x=>x[v]),1);el.innerHTML=rows.slice(0,15).map(x=>"<div title=\""+x[k]+": "+x[v]+"\">"+x[k]+" ("+x[v]+")<div class=bar><i style=\"width:"+(100*x[v]/m)+"\"></i></div></div>").join("")||"<span class=muted>empty</span>";}
+async function loadAll(){
+try{
+const s=await j("analytics/summary");
+document.getElementById("health").textContent="online";
+document.getElementById("cards").innerHTML="total <b>"+s.total+"</b> // unique <b>"+s.unique+"</b> // clusters <b>"+s.clusters+"</b> // dups <b>"+s.duplicates+"</b><br>pending <b>"+s.research.pending+"</b> // running <b>"+s.research.running+"</b> // done <b>"+s.research.done+"</b> // failed <b>"+s.research.failed+"</b>";
+const st=await j("research/status");
+document.getElementById("status").textContent="worker mode: "+st.worker_mode+" // running: "+st.running;
+bars(document.getElementById("timeline"),await j("analytics/timeline"),"day","count");
+bars(document.getElementById("cats"),await j("analytics/categories"),"name","value");
+bars(document.getElementById("tags"),await j("analytics/tags"),"name","value");
+const g=await j("analytics/graph");
+const ncl=g.nodes.filter(n=>n.group==="cluster").length;
+document.getElementById("graph").innerHTML="nodes <b>"+g.nodes.length+"</b> // links <b>"+g.links.length+"</b> // clusters <b>"+ncl+"</b>";
+const feed=await j("live-feed");
+document.getElementById("feed").innerHTML="<table>"+feed.slice(0,10).map(b=>"<tr><td><a href=\""+(b.url||"#")+"\" target=\"_blank\" title=\""+(b.url||"")+"\">"+((b.page_title||b.url||"untitled")+"").slice(0,60)+"</a></td></tr>").join("")+"</table>";
+document.getElementById("logs").textContent=(await j("system/logs")).join("\n");
+}catch(e){document.getElementById("health").textContent="offline: "+e;}
+}
+async function post(p){await fetch(p,{method:"POST"});loadAll();}
+async function search(){const q=document.getElementById("q").value;const r=await j("bookmarks?q="+encodeURIComponent(q)+"&per_page=10");document.getElementById("results").innerHTML="total "+r.total+"<table>"+r.bookmarks.map(b=>"<tr><td>"+(b.url+"").slice(0,70)+"</td></tr>").join("")+"</table>";}
+loadAll();
+</script>
+</body>
+</html>
+

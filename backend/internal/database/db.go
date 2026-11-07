@@ -2,30 +2,72 @@ package database
 
 import (
 	"log"
+	"os"
+	"path/filepath"
+
 	"github.com/jmoiron/sqlx"
 	_ "modernc.org/sqlite"
 )
 
 var DB *sqlx.DB
 var ArchiveDB *sqlx.DB
+var ResolvedDBPath string
+var ResolvedArchivePath string
+
+func fileExists(p string) bool {
+	fi, err := os.Stat(p)
+	return err == nil && !fi.IsDir()
+}
+
+func resolveDBPath(name string) string {
+	if name == "bookmarks.db" {
+		if v := os.Getenv("BOBBY_DB"); v != "" {
+			return v
+		}
+	}
+	cands := []string{}
+	cands = append(cands, filepath.Join(string(filepath.Separator)+"data", name))
+	if exe, err := os.Executable(); err == nil {
+		ed := filepath.Dir(exe)
+		cands = append(cands, filepath.Join(ed, name))
+		cands = append(cands, filepath.Join(ed, "..", name))
+		cands = append(cands, filepath.Join(ed, "..", "..", name))
+	}
+	if cwd, err := os.Getwd(); err == nil {
+		cands = append(cands, filepath.Join(cwd, name))
+		cands = append(cands, filepath.Join(cwd, "..", name))
+	}
+	cands = append(cands, name)
+	for _, p := range cands {
+		abs, _ := filepath.Abs(p)
+		if fileExists(abs) {
+			return abs
+		}
+	}
+	if exe, err := os.Executable(); err == nil {
+		abs, _ := filepath.Abs(filepath.Join(filepath.Dir(exe), "..", name))
+		return abs
+	}
+	abs, _ := filepath.Abs(name)
+	return abs
+}
 
 func InitDB() {
 	var err error
-	log.Println("Attempting to connect to database at /data/bookmarks.db...")
-	DB, err = sqlx.Connect("sqlite", "/data/bookmarks.db")
+	ResolvedDBPath = resolveDBPath("bookmarks.db")
+	log.Println("Connecting to main database at " + ResolvedDBPath)
+	DB, err = sqlx.Connect("sqlite", ResolvedDBPath)
 	if err != nil {
-		log.Printf("Failed to connect to /data/bookmarks.db: %v. Falling back to local bookmarks.db...", err)
-		DB, err = sqlx.Connect("sqlite", "bookmarks.db")
-		if err != nil {
-			log.Fatalf("CRITICAL: Failed to connect to any database: %v", err)
-		}
+		log.Fatalf("CRITICAL: Failed to connect to database: " + err.Error())
 	}
 	log.Println("Successfully connected to main database.")
 
-	log.Println("Attempting to connect to archive database...")
-	ArchiveDB, err = sqlx.Connect("sqlite", "/data/bookmarks_archive.db")
+	ResolvedArchivePath = resolveDBPath("bookmarks_archive.db")
+	log.Println("Connecting to archive database at " + ResolvedArchivePath)
+	ArchiveDB, err = sqlx.Connect("sqlite", ResolvedArchivePath)
 	if err != nil {
-		ArchiveDB, _ = sqlx.Connect("sqlite", "bookmarks_archive.db")
+		log.Println("Archive DB unavailable, continuing without archive: " + err.Error())
+		ArchiveDB = nil
 	}
 	log.Println("Database initialization complete.")
 }
@@ -57,4 +99,23 @@ func EnsureSchema() {
 	);
 	`
 	DB.MustExec(schema)
+	migcols := []string{
+		"ADD COLUMN title TEXT",
+		"ADD COLUMN description TEXT",
+		"ADD COLUMN page_title TEXT",
+		"ADD COLUMN page_description TEXT",
+		"ADD COLUMN research_status TEXT DEFAULT 'pending'",
+		"ADD COLUMN imported_at DATETIME DEFAULT CURRENT_TIMESTAMP",
+		"ADD COLUMN researched_at DATETIME",
+		"ADD COLUMN cluster_id INTEGER",
+		"ADD COLUMN source TEXT",
+		"ADD COLUMN is_duplicate BOOLEAN DEFAULT 0",
+		"ADD COLUMN original_id INTEGER",
+	}
+	for _, m := range migcols {
+		_, _ = DB.Exec("ALTER TABLE bookmarks " + m)
+	}
+	_, _ = DB.Exec("UPDATE bookmarks SET is_duplicate = 0 WHERE is_duplicate IS NULL")
+	_, _ = DB.Exec("UPDATE bookmarks SET research_status = 'pending' WHERE research_status IS NULL")
+	_, _ = DB.Exec("UPDATE bookmarks SET imported_at = created_at WHERE imported_at IS NULL")
 }

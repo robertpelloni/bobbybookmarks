@@ -9,6 +9,15 @@ import (
 	"os"
 )
 
+func staticDir() string {
+	for _, d := range []string{"./dist", "./hud", "../hud"} {
+		if fi, err := os.Stat(d); err == nil && fi.IsDir() {
+			return d
+		}
+	}
+	return "./hud"
+}
+
 func main() {
 	database.InitDB()
 	database.EnsureSchema()
@@ -17,12 +26,16 @@ func main() {
 
 	api.RegisterRoutes(app)
 
-	// Serve static files from the 'dist' directory
-	app.Static("/", "./dist")
+	app.Get("/api/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok", "db": database.ResolvedDBPath})
+	})
 
-	// Catch-all route to serve index.html for SPA (React Router)
+	dir := staticDir()
+	log.Printf("Serving UI from " + dir)
+	app.Static("/", dir)
+
 	app.Get("/*", func(c *fiber.Ctx) error {
-		return c.SendFile("./dist/index.html")
+		return c.SendFile(dir + "/index.html")
 	})
 
 	port := os.Getenv("PORT")
@@ -30,6 +43,7 @@ func main() {
 		port = "5000"
 	}
 
-	log.Printf("Server starting on port %s...", port)
+	log.Printf("Server starting on port " + port)
 	log.Fatal(app.Listen(":" + port))
 }
+
