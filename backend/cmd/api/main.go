@@ -12,6 +12,15 @@ import (
 	"github.com/gofiber/fiber/v2/middleware/cors"
 )
 
+func staticDir() string {
+	for _, d := range []string{"./dist", "./hud", "../hud"} {
+		if fi, err := os.Stat(d); err == nil && fi.IsDir() {
+			return d
+		}
+	}
+	return "./hud"
+}
+
 func main() {
 	database.InitDB()
 	database.EnsureSchema()
@@ -20,12 +29,16 @@ func main() {
 
 	api.RegisterRoutes(app)
 
-	atlasPath := database.ResolveRootPath("atlas.html")
-	app.Get("/atlas", func(c *fiber.Ctx) error {
-		return c.SendFile(atlasPath)
+	app.Get("/api/health", func(c *fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok", "db": database.ResolvedDBPath})
 	})
-	app.Get("/atlas.html", func(c *fiber.Ctx) error {
-		return c.SendFile(atlasPath)
+
+	dir := staticDir()
+	log.Printf("Serving UI from " + dir)
+	app.Static("/", dir)
+
+	app.Get("/*", func(c *fiber.Ctx) error {
+		return c.SendFile(dir + "/index.html")
 	})
 
 	distDir := database.ResolveRootPath("dist")
@@ -44,6 +57,7 @@ func main() {
 		port = "5000"
 	}
 
-	log.Printf("BobbyIntel v1.2.0 unified server starting on port %s (dist=%s)...", port, distDir)
+	log.Printf("Server starting on port " + port)
 	log.Fatal(app.Listen(":" + port))
 }
+
