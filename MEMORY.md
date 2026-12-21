@@ -156,6 +156,13 @@
 - Live: CDP `:9222` 200 with `Muse` tab `74D3612A…` (no sweep — pass-22 refusal stands); `:5000` still foreign `bobmarks` (`skills null`), untouched. Route manifest 14 GET + 9 POST intact; `dist/` v1.2.0, no rebuild needed.
 - Ladder: checks green → docs commit/push allowed (no code changes this cycle). Still blocked on Robert: Muse.ai paste-back or CDP DOM approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.
 
+## Audit Findings 2026-12-21 /loop 29m pass 6 (Muse Code, shell UP — suite GREEN, CDP Muse tab re-verified, docs commit)
+
+- Checks (escalated shell): `go build` OK; `go test -buildvcs=false -count=1 ./internal/...` GREEN (`api` 4.818s, `worker` 1.257s); `python -m unittest test_borg_memory_skills` 8/8 OK (21s); `git fetch --all --tags` done, branch `p1-verify-v1.2.0`, 0 submodules.
+- Read-back: `routes.go:22-48` 14 GET + 9 POST intact; zero `TODO|FIXME|stub` under `src/`; `controlBusy`/`runControlAction`/`assimilation-terminal` present. No code changed — no rebuild, no scratch POSTs (§37 roundtrips stand).
+- Live (web_fetch, read-only): CDP `:9222/json/list` 200 with `Muse` tab `74D3612A…` (`https://muse.ai/`); no Gemini/ChatGPT tabs; no sweep (pass-22 refusal stands, no tabs touched). `:5000` not re-probed.
+- Ladder: checks green → docs-only commit/push allowed. Left untouched: `M borg.db` (pre-existing same-size binary diff), 79 untracked fleet/report files, `.env` (noted only). Still blocked on Robert: Muse.ai paste-back/CDP approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.
+
 ## Design Preferences
 - Heavy logging and documentation inside standard markdown formats (`VISION.md`, `ROADMAP.md`, `TODO.md`).
 - Scripts should be contained in a dedicated `scripts/` folder or root based on execution context.

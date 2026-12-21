@@ -360,3 +360,13 @@
 **Verified live (web_fetch, no POSTs, no tabs touched):** CDP `:9222/json/list` 200 with `Muse` tab present (`74D3612A…`, `https://muse.ai/`); no sweep posted — CDP DOM automation on that tab was refused in pass 22 and no new approval exists. Route manifest read-back intact (`routes.go:22-48`, 14 GET + 9 POST). No code changed, so no frontend rebuild was needed (`dist/` still v1.2.0).
 
 **Standing (needs Robert):** Muse.ai paste-back or explicit CDP DOM approval; Gemini/ChatGPT debate route; `:5000` port ownership; `origin/main` merge direction (main would regress v1.2.0). Tier-2 (queue drain + atlas regen + registry export + landing CI) and Tier-3 (IDEAS + Phase 3/5 + self-healing/debates) unchanged.
+
+## 38. Cycle Entry 2026-12-21, /loop 29m pass 6 (shell UP — suite GREEN, CDP Muse tab re-verified, docs commit)
+
+**Verified (this pass, escalated shell):** `git fetch --all --tags` done (origin + upstream synced); branch `p1-verify-v1.2.0`, 0 submodules. `go build -buildvcs=false ./...` OK; `go test -buildvcs=false -count=1 ./internal/...` GREEN (`api` 4.818s, `worker` 1.257s; database/models have no test files); `python -m unittest test_borg_memory_skills` 8/8 OK (21s). Route manifest read-back intact (14 GET + 9 POST, `routes.go:22-48`). `src/`: zero `TODO|FIXME|stub`, `controlBusy`/`runControlAction`/`assimilation-terminal` present. No code changed, so no frontend rebuild (`dist/` still v1.2.0) and no scratch POST roundtrips (§37's roundtrips stand, workspace untouched by tests).
+
+**Verified live (web_fetch, read-only, no tabs touched):** CDP `:9222/json/list` 200 with `Muse` tab present (`74D3612A354D4A8FD9E3AC311F4C9DA7`, `https://muse.ai/`); no Gemini/ChatGPT tabs in the full target list; no sweep posted (pass-22 CDP DOM-automation refusal stands, no new approval). `:5000` GETs not re-probed this pass — prior foreign-`bobmarks` word stands as reported, not re-proven.
+
+**Workspace state (no action taken):** `M borg.db` (same-size binary diff, 3555328 bytes, pre-existing — this pass's tests use scratch/in-memory DBs) left uncommitted; 79 untracked fleet/report `*.md` files left in place (not created this session, not ours to delete); `.env` noted only, never opened.
+
+**Standing (needs Robert):** Muse.ai paste-back or explicit CDP DOM approval; Gemini/ChatGPT debate route; `:5000` port ownership; `origin/main` merge direction. Ladder: checks green → this docs-only commit/push allowed.
