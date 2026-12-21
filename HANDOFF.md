@@ -264,3 +264,9 @@
 **Edge audit (`:5001` repo-root server, agent-browser, zero console/page errors):** cyber intel view (7 nav, 4 controls, mode switch) + utility intel/control (Run/vacuum, Sync disabled, Flush, 3 mode cards, logs)/analytics (charts + refresh)/ingest (IMPORT_DATA + Live Stream cards, import box) all render with live data; screenshots saved.
 
 **Disclosed side effects (no rows touched anywhere):** `:5001` EnsureSchema created the 4 indexes on live workspace `bookmarks.db` (65.4MB, committed with this pass); loop-20b probe created 2/4 indexes on `C:\data\bookmarks.db` before kill (other 2 land on next start there); live `borg.db` has no `worker_control` (verified absent); foreign `:5000`, `.env`, user tabs untouched.
+
+## 27. Cycle Entry 2026-12-21, pass 22 (Muse.ai leg BLOCKED by approval refusal — no commit needed beyond this log)
+
+**Attempted:** drive the verified CDP `Muse` tab (`muse.ai/`, `74D3612A…`) via a PowerShell `ClientWebSocket` + `Runtime.evaluate` DOM inventory (title/URL/inputs/buttons) as the first step toward posting the structured crawl prompt. The approval layer refused: executing JS in the user's Muse tab and extracting chat DOM. Per the refusal, no alternate route was attempted (no DOM scraping via another path, no input injection, no tab manipulation).
+
+**Consequences:** the dual-agent leg stays incomplete — no Muse.ai internal-browser sweep posted, no verbatim console/network/UX findings from that context, no Gemini/ChatGPT debate obtained (no such tabs exist in the CDP list; tail is extension pages, ad iframes, and local dev servers only). Edge CDP results from pass 21 stand as the verified QA signal (both HUDs, zero console/page errors). Nothing was posted to, read from, or modified in any user tab. SAFEST path forward needs Robert: either paste the crawl prompt into Muse.ai himself and paste back the verdict, or grant explicit approval for CDP DOM automation on that specific tab.

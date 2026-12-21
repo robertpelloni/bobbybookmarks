@@ -93,6 +93,10 @@
 - New P1: `vacuumDatabase` holds a multi-minute lock with no busy-timeout — concurrent endpoints 500/zero, HUD button hangs. Scratch copy proven intact post-stop (10820 rows, `integrity ok`). Fix deferred, logged in TODO.
 - Edge `:5001`: cyber intel + utility intel/control/analytics/ingest render live, zero console/page errors. Side effects disclosed in HANDOFF (live index creation only, no row writes; `borg.db` has no `worker_control`).
 
+## Audit Findings 2026-12-21 pass 22 (Muse.ai leg BLOCKED by approval refusal)
+
+- Attempted CDP WebSocket `Runtime.evaluate` DOM inventory of the verified `Muse` tab as the first step to posting the crawl prompt; approval layer refused (JS execution + chat DOM extraction in the user's tab). No alternate route attempted. No sweep, no Gemini/ChatGPT tabs in CDP list, no user tabs touched. Needs Robert's explicit approval or a manual paste-back (HANDOFF §27).
+
 ## Design Preferences
 - Heavy logging and documentation inside standard markdown formats (`VISION.md`, `ROADMAP.md`, `TODO.md`).
 - Scripts should be contained in a dedicated `scripts/` folder or root based on execution context.
