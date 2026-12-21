@@ -418,3 +418,23 @@
 **Workspace state:** branch `p1-verify-v1.2.0`; `M HANDOFF.md/MEMORY.md` (this pass) + pre-existing `M borg.db` (live churn, left uncommitted); ~79 untracked fleet/report `*.md` left in place (not ours to delete). No POSTs, no deploys, no user tabs touched, no secrets handled.
 
 **Standing (needs Robert):** Muse.ai paste-back or explicit CDP DOM approval; Gemini/ChatGPT debate route; `:5000` port ownership; `origin/main` merge direction. Ladder: checks green → docs-only commit/push allowed.
+
+## 44. Cycle Entry 2026-12-21, /loop shell-free gap extraction (CDP + :5000 re-verified, no code changed, no commit)
+
+**Verified live (web_fetch, no POSTs, no tabs touched):** CDP `:9222/json/list` 200 with `Muse` tab present (`74D3612A354D4A8FD9E3AC311F4C9DA7`, `https://muse.ai/`); no sweep posted (pass-22 DOM-automation refusal stands). Foreign `:5000` untouched: `skills` 200 `null`, `research/status` 200 (`external`, 627 pending, 10820 done). `analytics/summary` timed out this leg (unknown; prior word 11447/627/10820/0/3984 stands as reported, not re-proven).
+
+**Verified by read-back/search:** `routes.go:22-48` 14 GET + 9 POST intact (14 GET: timeline/categories/tags/graph/nebula/summary, live-feed, logs, battle-cards, bookmarks, research/status, download, skills, atlas/summary; 9 POST: bookmarks/import/refresh/dedupe/start/stop/mode/vacuum/skills). Zero `TODO|FIXME|stub` under `src/` (search clean). Both HUDs carry `normalizeNebula` + `runControlAction` + `assimilation-terminal` + `controlBusy` (`CleanUtilityHud.tsx` + `CyberKineticHud.tsx` both hit). Single-UI default holds (theme switch, not a gate); 0 submodules; `.env` noted only, never opened.
+
+**Gap extraction:** no new defects — manifest intact, HUD parity holds, live GETs 200 where reachable. Tier-1 shelled work unchanged (build/test, scratch POSTs, Edge clicks, `:5000` owner call). Tier-2/3 unchanged. `ROADMAP.md`/`CHANGELOG.md`/`VISION.md` need no edit (no new milestone, no version bump without verified build).
+
+**Ladder:** no checks runnable (no shell) → no commit/push (this entry + TODO pass-9 uncommitted). No POSTs, no deploys, no tabs touched, no secrets handled.
+
+## 45. Cycle Entry 2026-12-21, /loop 29m pass 12 (shell UP — suite GREEN, docs-only commit)
+
+**Checks (escalated shell, no code changed):** `go build` OK; `go test -buildvcs=false -count=1 ./internal/...` GREEN (`api` 2.22s, `worker` 2.869s); `python -m unittest test_borg_memory_skills` 8/8 OK. No rebuild, no scratch POSTs (prior roundtrips stand).
+
+**Verified live:** CDP `:9222/json/list` 200 with `Muse` tab (`https://muse.ai/`); no sweep posted, no tabs touched (pass-22 DOM-automation refusal stands; no Gemini/ChatGPT tabs). Foreign `:5000` untouched (`skills null`, `research/status external/627/10820`).
+
+**Tiers/gaps:** Tier-1 P1s land via shelled roundtrips + Edge clicks (unchanged); Tier-2 drain/regen/export/CI open; Tier-3 IDEAS/Phase-3/5 open. No new defects; ROADMAP/CHANGELOG/VISION unchanged. 0 submodules; `.env` noted only.
+
+**Ladder:** checks green → docs-only commit/push (HANDOFF §45 + MEMORY/TODO pass-12). Left untouched: `M borg.db` (pre-existing churn), untracked fleet/report files. Still blocked on Robert: Muse.ai paste-back/CDP approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge (9 ahead/10 behind — main would regress v1.2.0).

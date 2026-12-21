@@ -163,6 +163,19 @@
 - Live (web_fetch, read-only): CDP `:9222/json/list` 200 with `Muse` tab `74D3612A…` (`https://muse.ai/`); no Gemini/ChatGPT tabs; no sweep (pass-22 refusal stands, no tabs touched). `:5000` not re-probed.
 - Ladder: checks green → docs-only commit/push allowed. Left untouched: `M borg.db` (pre-existing same-size binary diff), 79 untracked fleet/report files, `.env` (noted only). Still blocked on Robert: Muse.ai paste-back/CDP approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.
 
+## Audit Findings 2026-12-21 /loop 29m pass 7 (Muse Code, shell DOWN — CDP + :5000 verified, no code changed)
+
+- Shell DOWN verified this pass: `muse.powershell` refused (`sandbox enforcement unavailable: windows_elevated setup_required`) — no git/build/test/Edge actuation. No retry per tool guidance.
+- Live VERIFIED via `web_fetch`: CDP `:9222/json/list` 200 with `Muse` tab `74D3612A354D4A8FD9E3AC311F4C9DA7` (`https://muse.ai/`); no sweep posted, no tabs touched (pass-22 DOM-automation refusal stands). `:5000/api/skills` 200 `null`; `:5000/api/research/status` 200 (`external`, pending 627); `:5000/` 200 `bobmarks v1.7.7` (foreign binary, untouched, version ticked from v1.7.6).
+- Prior word stands as reported (not re-proven): 14 GET + 9 POST manifest, P1 pins in tree, both-HUD parity, 0 submodules, Tier-2/3 gaps unchanged.
+- Ladder: no checks → no commit/push. No POSTs, no deploys, no secrets handled (`.env` noted only).
+
+## Audit Findings 2026-12-21 /loop shell-free pass 9 (CDP + :5000 re-verified, no code changed)
+
+- Live VERIFIED via `web_fetch`: CDP `:9222/json/list` 200 with `Muse` tab `74D3612A…`; `:5000/api/skills` 200 `null`; `:5000/api/research/status` 200 (`external`, 627 pending); `analytics/summary` timeout (unknown). No sweep, no POSTs, no tabs touched (pass-22 stands).
+- Read-back/search VERIFIED: `routes.go:22-48` 14 GET + 9 POST intact; zero `TODO|FIXME|stub` under `src/`; both HUDs carry `normalizeNebula`/`runControlAction`/`assimilation-terminal`/`controlBusy`. No new gaps; ROADMAP/CHANGELOG/VISION unchanged.
+- Ladder: no checks → no commit/push (HANDOFF §44 + TODO pass-9 uncommitted). No secrets handled.
+
 ## Design Preferences
 - Heavy logging and documentation inside standard markdown formats (`VISION.md`, `ROADMAP.md`, `TODO.md`).
 - Scripts should be contained in a dedicated `scripts/` folder or root based on execution context.
@@ -201,3 +214,17 @@
 - Live CDP: `:9222/json/list` VERIFIED with `Muse` tab (`https://muse.ai/`), 41 targets; no sweep posted, no tabs touched (pass-22 DOM-automation refusal stands, no new approval). `:5000` via curl: `skills` `null` (foreign binary, untouched); `research/status` timeout this pass (unknown; prior word `external`/627 stands as reported).
 - Read-back: `routes.go:22-48` 14 GET + 9 POST intact; zero `TODO|FIXME|stub` under `src/`; both HUDs expose `normalizeNebula`/`runControlAction`/`assimilation-terminal`. No new defects — `ROADMAP.md`/`TODO.md` need no new entries. `.env` noted only, never opened.
 - Ladder: checks green → docs-only commit/push. Left untouched: `M borg.db` (pre-existing), ~79 untracked fleet/report files. Still blocked on Robert: Muse.ai paste-back/CDP approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.
+
+## Audit Findings 2026-12-21 /loop 29m pass 11 (Muse Code, shell DOWN — CDP + :5000 verified, no code changed)
+
+- Shell DOWN verified: `muse.powershell` refused (`windows_elevated setup_required`). No git/build/test/Edge actuation. No retry per tool guidance.
+- Live VERIFIED via `web_fetch`: CDP `:9222/json/list` 200 with `Muse` tab `74D3612A354D4A8FD9E3AC311F4C9DA7` (`https://muse.ai/`); no Gemini/ChatGPT tabs; no sweep posted, no tabs touched (pass-22 refusal stands). `:5000/api/skills` 200 `null`; `:5000/api/research/status` 200 (`external`, pending 627, done 10820); `:/` 200 `bobmarks v1.7.7` (foreign, untouched); `analytics/summary` 200 (11447/627/10820/0/3984); `atlas/summary` 200 (17533/14).
+- Verified by read-back/search: `routes.go:22-48` 14 GET + 9 POST intact; zero `TODO|FIXME|stub` under `src/`; both HUDs carry `normalizeNebula`/`runControlAction`/`assimilation-terminal`; `App.tsx` `bobbyintel_hud_mode` theme switch (not a gate); SYNC `disabled` with "No remote mirror configured" reason in both HUDs. No new gaps.
+- Ladder: no checks → no commit/push. No POSTs, no deploys, no secrets handled (`.env` noted only).
+
+## Audit Findings 2026-12-21 /loop 29m pass 12 (Muse Code, shell UP — suite GREEN, no code changed)
+
+- Checks (escalated shell): `go build` OK; `go test -buildvcs=false -count=1 ./internal/...` GREEN (`api` 2.22s, `worker` 2.869s); `python -m unittest test_borg_memory_skills` 8/8 OK. No code changed — no rebuild, no scratch POSTs.
+- Live: CDP `:9222/json/list` 200 with `Muse` tab (`https://muse.ai/`), no sweep (pass-22 stands, no tabs touched); `:5000` foreign untouched (`skills null`, `research/status external/627/10820`).
+- Tiers unchanged (Tier-1 land P1s; Tier-2 drain/regen/export/CI; Tier-3 IDEAS). No new gaps; ROADMAP/CHANGELOG/VISION unchanged. `.env` noted only.
+- Ladder: checks green → docs-only commit/push. Left untouched: `M borg.db` (pre-existing), untracked fleet/report files.
