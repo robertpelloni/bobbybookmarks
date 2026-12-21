@@ -194,3 +194,10 @@
 - Live CDP: `:9222/json/list` 200 with `Muse` tab `74D3612A…` (`https://muse.ai/`); no Gemini/ChatGPT tabs; no sweep posted (pass-22 refusal stands, no tabs touched).
 - Read-back: `routes.go:22-48` 14 GET + 9 POST intact; `App.tsx` theme switch (not a gate); 0 submodules; `.env` noted only.
 - Ladder: checks green → docs-only commit/push allowed. Left untouched: `M borg.db` (pre-existing live churn), ~79 untracked report files. Still blocked on Robert: Muse.ai paste-back/CDP approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.
+
+## Audit Findings 2026-12-21 /loop 29m pass 10 (Muse Code, shell UP — suite GREEN + CDP re-verified, docs commit)
+
+- Checks (escalated shell): `go build -buildvcs=false` OK; `go test -buildvcs=false -count=1 ./internal/...` GREEN (`api` 2.039s, `worker` 1.812s); `python -m unittest test_borg_memory_skills` 8/8 OK (88s); `git fetch --all --tags` done, branch `p1-verify-v1.2.0`, 0 submodules. No code changed — no rebuild, no scratch POSTs (prior roundtrips stand).
+- Live CDP: `:9222/json/list` VERIFIED with `Muse` tab (`https://muse.ai/`), 41 targets; no sweep posted, no tabs touched (pass-22 DOM-automation refusal stands, no new approval). `:5000` via curl: `skills` `null` (foreign binary, untouched); `research/status` timeout this pass (unknown; prior word `external`/627 stands as reported).
+- Read-back: `routes.go:22-48` 14 GET + 9 POST intact; zero `TODO|FIXME|stub` under `src/`; both HUDs expose `normalizeNebula`/`runControlAction`/`assimilation-terminal`. No new defects — `ROADMAP.md`/`TODO.md` need no new entries. `.env` noted only, never opened.
+- Ladder: checks green → docs-only commit/push. Left untouched: `M borg.db` (pre-existing), ~79 untracked fleet/report files. Still blocked on Robert: Muse.ai paste-back/CDP approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.
