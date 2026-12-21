@@ -273,6 +273,7 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
   const queryClient = useQueryClient();
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [controlBusy, setControlBusy] = useState<string | null>(null);
 
   const describeActionError = (err: unknown) => {
     if (axios.isAxiosError(err)) {
@@ -293,10 +294,12 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
   };
 
   const runControlAction = async (url: string, okMsg: string) => {
+    if (controlBusy) return;
+    setControlBusy(url);
     setActionError(null);
     setActionNotice(null);
     try {
-      const res = await axios.post(url);
+      const res = await axios.post(url, undefined, { timeout: url.includes('vacuum') ? 300000 : 30000 });
       setActionNotice(`${okMsg}: ${JSON.stringify(res.data)}`);
       queryClient.invalidateQueries({ queryKey: ['workerStatus'] });
       queryClient.invalidateQueries({ queryKey: ['stats'] });
@@ -304,6 +307,8 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
       queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
     } catch (err) {
       setActionError(describeActionError(err));
+    } finally {
+      setControlBusy(null);
     }
   };
 
@@ -912,8 +917,8 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
                                <span className="block text-[10px] font-black text-white tracking-widest uppercase">STABILIZE_DATABASE</span>
                                <span className="text-[8px] font-bold text-slate-500 uppercase tracking-tighter">VACUUM_&_REINDEX_CORE_TABLES</span>
                             </div>
-                            <button onClick={() => runControlAction('/api/database/vacuum', 'DATABASE_STABILIZED')} title="Rebuild the bookmarks store and reclaim free pages" className="px-6 py-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-lg text-[8px] font-black tracking-widest uppercase hover:bg-blue-500 hover:text-white transition-all">
-                               INITIATE
+                            <button onClick={() => runControlAction('/api/database/vacuum', 'DATABASE_STABILIZED')} disabled={controlBusy !== null} title={controlBusy ? 'WORKING — A_CONTROL_ACTION_IS_ALREADY_RUNNING' : 'REBUILD_THE_BOOKMARKS_STORE_AND_RECLAIM_FREE_PAGES (MAY_TAKE_MINUTES_ON_LARGE_DATABASES)'} className="px-6 py-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-lg text-[8px] font-black tracking-widest uppercase hover:bg-blue-500 hover:text-white transition-all disabled:opacity-50 disabled:cursor-wait">
+                               {controlBusy === '/api/database/vacuum' ? 'WORKING…' : 'INITIATE'}
                             </button>
                          </div>
 

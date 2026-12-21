@@ -212,6 +212,7 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
   const queryClient = useQueryClient();
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
+  const [controlBusy, setControlBusy] = useState<string | null>(null);
 
   const describeActionError = (err: unknown) => {
     if (axios.isAxiosError(err)) {
@@ -232,10 +233,12 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
   };
 
   const runControlAction = async (url: string, okMsg: string) => {
+    if (controlBusy) return;
+    setControlBusy(url);
     setActionError(null);
     setActionNotice(null);
     try {
-      const res = await axios.post(url);
+      const res = await axios.post(url, undefined, { timeout: url.includes('vacuum') ? 300000 : 30000 });
       setActionNotice(`${okMsg}: ${JSON.stringify(res.data)}`);
       queryClient.invalidateQueries({ queryKey: ['workerStatus'] });
       queryClient.invalidateQueries({ queryKey: ['stats'] });
@@ -243,6 +246,8 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
       queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
     } catch (err) {
       setActionError(describeActionError(err));
+    } finally {
+      setControlBusy(null);
     }
   };
 
@@ -800,8 +805,8 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
                                <span className="block text-xs font-bold text-slate-900 uppercase">Stabilize Database</span>
                                <span className="text-[10px] font-medium text-slate-400 uppercase">Vacuum & Reindex</span>
                             </div>
-                            <button onClick={() => runControlAction('/api/database/vacuum', 'Database stabilized')} title="Rebuild the bookmarks store and reclaim free pages" className="px-4 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-bold hover:bg-slate-100 transition-all">
-                               Run
+                            <button onClick={() => runControlAction('/api/database/vacuum', 'Database stabilized')} disabled={controlBusy !== null} title={controlBusy ? 'Working — a control action is already running' : 'Rebuild the bookmarks store and reclaim free pages (may take minutes on large databases; other views keep working)'} className="px-4 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-bold hover:bg-slate-100 transition-all disabled:opacity-50 disabled:cursor-wait">
+                               {controlBusy === '/api/database/vacuum' ? 'Working…' : 'Run'}
                             </button>
                          </div>
 

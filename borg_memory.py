@@ -359,8 +359,74 @@ class TieredMemory:
     # ------------------------------------------------------------------
     # SKILLS: Learned extraction patterns
     # ------------------------------------------------------------------
-    def record_skill_outcome(self, skill_name, success, pattern=None, metadata=None):
-        """Record whether a skill/pattern succeeded or failed."""
+    @staticmethod
+    def _upsert_skill_execution(conn, skill_name, success, strategy):
+        """Upsert one row of `skill_executions` on an open connection.
+
+        Creates the table (same schema as Go `InitSkillEngine`) plus a
+        tolerant unique index so concurrent workers can't split win-rate
+        counts across duplicate rows. Raises on upsert failure; the
+        caller decides whether that may break the ledger (it may not).
+        """
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS skill_executions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                skill_name TEXT NOT NULL,
+                strategy TEXT NOT NULL,
+                execution_count INTEGER DEFAULT 0,
+                success_count INTEGER DEFAULT 0,
+                win_rate REAL DEFAULT 0.0,
+                status TEXT DEFAULT 'active'
+            )
+        """)
+        # One row per (skill_name, strategy): canonical granularity matches
+        # Go POST /api/skills and scripts/record_skill_execution.py, so per-
+        # strategy win-rates stay separate. Enforce with a tolerant unique
+        # index so concurrent workers can't split counts across duplicates.
+        # Wrapped on its own so a pre-existing duplicate set only logs here
+        # instead of breaking either the ledger or this outcome's mirror.
+        strategy = strategy or 'extraction'
+        try:
+            conn.execute("DROP INDEX IF EXISTS idx_skill_executions_name")
+        except Exception:
+            logger.debug("skill_executions legacy index drop unavailable", exc_info=True)
+        try:
+            conn.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS idx_skill_executions_name_strategy "
+                "ON skill_executions(skill_name, strategy)"
+            )
+        except Exception:
+            logger.debug("skill_executions unique index unavailable", exc_info=True)
+        row = conn.execute(
+            "SELECT id, execution_count, success_count FROM skill_executions"
+            " WHERE skill_name = ? AND strategy = ?",
+            (skill_name, strategy),
+        ).fetchone()
+        if row:
+            new_exec = (row["execution_count"] or 0) + 1
+            new_succ = (row["success_count"] or 0) + (1 if success else 0)
+            conn.execute(
+                "UPDATE skill_executions SET execution_count = ?, success_count = ?, "
+                "win_rate = CASE WHEN ? > 0 THEN CAST(? AS REAL) / ? ELSE 0.0 END WHERE id = ?",
+                (new_exec, new_succ, new_exec, new_succ, new_exec, row["id"]))
+        else:
+            conn.execute(
+                "INSERT INTO skill_executions (skill_name, strategy, execution_count, success_count, win_rate, status) "
+                "VALUES (?, ?, 1, ?, ?, 'active')",
+                (skill_name, strategy, 1 if success else 0,
+                 1.0 if success else 0.0))
+
+    def record_skill_outcome(self, skill_name, success, pattern=None, metadata=None, strategy='extraction'):
+        """Record whether a skill/pattern succeeded or failed.
+
+        Writes to `borg_skills` (success/fail ledger) and mirrors the
+        totals into `skill_executions` so the Go HUD endpoint
+        (`GET /api/skills`, which reads `skill_executions`) shows live
+        win-rates. Mirrors into `self.db_path` always, plus a sibling
+        `borg.db` when one sits next to it (the Go HUD prefers BorgDB
+        whenever that file exists, while Python workers default to
+        `bookmarks.db`).
+        """
         conn = self._get_conn()
         try:
             existing = conn.execute(
@@ -385,6 +451,36 @@ class TieredMemory:
                      1 if success else 0, 0 if success else 1,
                      datetime.now(timezone.utc).isoformat(),
                      json.dumps(metadata) if metadata else None))
+            # Mirror into skill_executions (HUD /api/skills source).
+            # Telemetry must never break enrichment: the 4 borg_selfhealing.py
+            # callers above have no exception guard, so a mirror failure here
+            # logs and preserves the borg_skills ledger commit instead of raising.
+            try:
+                self._upsert_skill_execution(
+                    conn, skill_name, success, strategy or 'extraction')
+            except Exception:
+                logger.warning("skill_executions mirror failed for %s", skill_name, exc_info=True)
+            # Cross-DB mirror: the Go HUD prefers BorgDB (`borg.db`) when
+            # that file exists (routes.go:getSkillExecutions, db.go) while
+            # Python workers default to `bookmarks.db`. A sibling borg.db
+            # therefore gets the same upsert — never created, only touched
+            # when already present, and never allowed to break the ledger.
+            try:
+                if self.db_path != ":memory:":
+                    sibling = os.path.join(
+                        os.path.dirname(os.path.abspath(self.db_path)), "borg.db")
+                    if (os.path.basename(os.path.abspath(self.db_path)).lower() != "borg.db"
+                            and os.path.isfile(sibling)):
+                        bconn = sqlite3.connect(sibling)
+                        try:
+                            bconn.row_factory = sqlite3.Row
+                            self._upsert_skill_execution(
+                                bconn, skill_name, success, strategy or 'extraction')
+                            bconn.commit()
+                        finally:
+                            bconn.close()
+            except Exception:
+                logger.warning("skill_executions borg.db mirror failed for %s", skill_name, exc_info=True)
             conn.commit()
         finally:
             conn.close()

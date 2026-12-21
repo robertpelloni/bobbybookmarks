@@ -28,6 +28,8 @@ logger = logging.getLogger(__name__)
 
 # File paths
 BOOKMARKS_FILE = 'bookmarks.txt'
+# Queue files drained in order (bookmarks.txt kept first for compat).
+QUEUE_FILES = ['bookmarks.txt', 'incoming_resources.txt', '_new_to_process.txt', 'reprocess_queue.txt']
 DB_PATH = 'bookmarks.db'
 STATUS_PATH = 'deep_research_status.json'
 FLIGHT_LOG_DIR = os.path.join('logs', 'flight_recorder')
@@ -75,6 +77,34 @@ SPAM_DOMAINS = [
     "temu.com", "pharmacy2home.com", "inawera.com",
     "vaporesso.com", "smoktech.com",
 ]
+
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
+
+
+def should_skip_url(url):
+    """Pre-fetch guard: True for loopback/LAN hosts + known spam domains. Saves fetch + LLM quota."""
+    try:
+        parsed = urlparse((url or "").strip())
+        host = (parsed.hostname or "").lower()
+        if not host:
+            return True, "empty_host"
+        if host in LOCAL_HOSTS or host.startswith("127.") or host.endswith(".local"):
+            return True, "local_host:" + host
+        if host.startswith("10.") or host.startswith("192.168."):
+            return True, "private_host:" + host
+        if host.startswith("172."):
+            try:
+                second = int(host.split(".")[1])
+                if 16 <= second <= 31:
+                    return True, "private_host:" + host
+            except (ValueError, IndexError):
+                pass
+        for spam_domain in SPAM_DOMAINS:
+            if spam_domain in host:
+                return True, "spam:" + spam_domain
+        return False, None
+    except Exception:
+        return True, "unparseable"
 
 
 def is_garbage_extraction(rdata, url):
@@ -456,15 +486,36 @@ def main():
     conn = init_db()
     cursor = conn.cursor()
     cursor.execute("SELECT url FROM bookmarks WHERE research_level = 'borg'")
-    processed = {normalize_url(row[0]) for row in cursor.fetchall()}
+    processed = set()
+    for row in cursor.fetchall():
+        try:
+            processed.add(normalize_url(row[0]))
+        except Exception:
+            processed.add(row[0])
     cursor.execute("SELECT COUNT(*) FROM bookmarks WHERE research_level = 'borg'")
     existing_borg_rows = cursor.fetchone()[0]
     
     urls = []
-    with open(BOOKMARKS_FILE, 'r', encoding='utf-8', errors='ignore') as f:
-        for line in f:
-            u = line.strip()
-            if u.startswith('http') and normalize_url(u) not in processed:
+    seen_in_batch = set()
+    for queue_file in QUEUE_FILES:
+        if not os.path.exists(queue_file):
+            continue
+        with open(queue_file, 'r', encoding='utf-8', errors='ignore') as f:
+            for line in f:
+                u = line.strip()
+                if not u.startswith('http'):
+                    continue
+                try:
+                    norm = normalize_url(u)
+                except Exception:
+                    norm = u
+                if norm in processed or norm in seen_in_batch:
+                    continue
+                skip, skip_reason = should_skip_url(u)
+                if skip:
+                    logger.info("Skipping %s: %s", u, skip_reason)
+                    continue
+                seen_in_batch.add(norm)
                 urls.append(u)
 
     status = {

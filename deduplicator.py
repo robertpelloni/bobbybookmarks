@@ -20,6 +20,9 @@ TRACKING_PARAMS = {
     "ttclid",
     "wbraid", "gbraid",
     "srsltid",
+    "mweb_loid",  # Reddit mobile-app share tracking (app_first_navigation links)
+    "rdt_cid",  # Reddit click id (shared-link attribution, e.g. ?rdt_cid=...&utm_source=reddit)
+    "_gl",  # Google Analytics cross-domain linker (e.g. ?_gl=1*... on docs pages)
 }
 
 # Params that carry meaningful content and must never be stripped
@@ -51,6 +54,8 @@ def normalize_url(url: str) -> str:
     - Strip trailing slash from path (keep bare '/')
     - Remove fragment
     """
+    if not isinstance(url, str):
+        return ""
     url = url.strip()
     if not url:
         return url
@@ -65,7 +70,10 @@ def normalize_url(url: str) -> str:
         return url.lower()
 
     scheme = parsed.scheme.lower()
-    host = parsed.hostname or ""
+    try:
+        host = parsed.hostname or ""
+    except Exception:
+        return url.lower()
     host = host.lower()
 
     # Remove default ports
@@ -92,7 +100,10 @@ def normalize_url(url: str) -> str:
     # Process query params
     query_string = parsed.query
     if query_string:
-        params = parse_qs(query_string, keep_blank_values=True)
+        # Blank-valued params (e.g. ?ig=, ?ReturnUrl=) carry no distinguishing
+        # content, so drop them: two URLs differing only by empty params
+        # are the same resource for dedup purposes.
+        params = parse_qs(query_string, keep_blank_values=False)
 
         # Separate tracking, meaningful and unknown params
         tracking = {}
@@ -129,14 +140,17 @@ def normalize_url(url: str) -> str:
         new_query = ""
 
     # Reconstruct without fragment
-    normalized = urlunparse(ParseResult(
-        scheme=scheme,
-        netloc=netloc,
-        path=path,
-        params="",
-        query=new_query,
-        fragment="",
-    ))
+    try:
+        normalized = urlunparse(ParseResult(
+            scheme=scheme,
+            netloc=netloc,
+            path=path,
+            params="",
+            query=new_query,
+            fragment="",
+        ))
+    except Exception:
+        return url.lower()
     return normalized
 
 

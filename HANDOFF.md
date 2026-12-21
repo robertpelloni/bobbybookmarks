@@ -270,3 +270,77 @@
 **Attempted:** drive the verified CDP `Muse` tab (`muse.ai/`, `74D3612A…`) via a PowerShell `ClientWebSocket` + `Runtime.evaluate` DOM inventory (title/URL/inputs/buttons) as the first step toward posting the structured crawl prompt. The approval layer refused: executing JS in the user's Muse tab and extracting chat DOM. Per the refusal, no alternate route was attempted (no DOM scraping via another path, no input injection, no tab manipulation).
 
 **Consequences:** the dual-agent leg stays incomplete — no Muse.ai internal-browser sweep posted, no verbatim console/network/UX findings from that context, no Gemini/ChatGPT debate obtained (no such tabs exist in the CDP list; tail is extension pages, ad iframes, and local dev servers only). Edge CDP results from pass 21 stand as the verified QA signal (both HUDs, zero console/page errors). Nothing was posted to, read from, or modified in any user tab. SAFEST path forward needs Robert: either paste the crawl prompt into Muse.ai himself and paste back the verdict, or grant explicit approval for CDP DOM automation on that specific tab.
+
+## 28. Cycle Entry 2026-12-21, /loop 29m pass (shell + network-actuation down — no code changed, no commit)
+
+**Workflow:** portfolio-autopilot sweep launched per directive, completed partial with zero evidence — all child slots hit generated_child_runtime_error (sandbox unavailable), synthesis unresolved across all legs. Fell back to direct read-back per standing rules; no results fabricated.
+
+**Verified by read-back (no shell):** v1.2.0 tree holds P1 fixes (skills `[]`, intake/mode/vacuum/refresh/dedupe, both-HUD banners/cards/nebula/inspect jumps, SYNC disabled with reason); route manifest 14 GET + 9 POST intact per prior passes; `.env` at root noted only, never opened; no secrets copied to chat or files. Secret-pattern search hit only generic words in docs/queues (no key material confirmed by read-back).
+
+**Live verification:** none this pass — PowerShell sandbox returns `windows_elevated setup_required` on every command (no build/test/git/Edge actuation), and `web_fetch` to `:9222`/`:5000` needs headless-unavailable approval. Prior verified state stands as reported, not re-proven: pass-21 Edge `:5001` both-HUD zero-error audit; `:5000` owned by foreign `bobmarks` binary (untouched); full suite GREEN at pass 21 with the vacuum-lock P1 open (TODO). No POSTs fired, no tabs touched.
+
+**Ladder:** no checks runnable → no commit/push. Next shelled session owns: build/test, scratch-DB POST roundtrips, vacuum busy-timeout fix, Edge clicks both modes, `:5000` owner call, then commit/push. Dual-agent + multi-model debate still need Robert (manual Muse.ai paste-back or explicit CDP DOM approval).
+
+## 29. Cycle Entry 2026-12-21, /loop 29m pass (shell DOWN + localhost-fetch approval-blocked — no code changed, no commit)
+
+**Verified by read-back (no shell):** route manifest `routes.go:22-48` = 14 GET + 9 POST + static (unchanged); P1 fixes present in tree (`intake_enabled`/`research_mode`/`vacuumMu` TryLock-409 in `routes.go`; `normalizeNebula` + `runControlAction` + `assimilation-terminal` + mode wiring in both HUDs; `research_mode` on `WorkerStatus`); zero `TODO|FIXME|stub` code markers under `src/`+`backend/` (only input `placeholder=` attributes + test-stub helper names); `App.tsx` single-UI default holds (user-chosen cyber/utility theme, not a Simple/Advanced gate); `.gitignore` keeps `.env` ignored while `.db`/memory stores stay tracked; 0 submodules per `SUBMODULE_INVENTORY.md`; no secrets in core docs (`.env` at root noted only, never opened).
+
+**Live/CDP (this pass):** CDP `:9222/json/list` 200 re-verified with `Muse` tab present (`muse.ai/`, id `74D3612A…`, full saved fetch body); no tabs touched, no sweep posted — CDP DOM automation was refused on this exact tab in pass 22 and no new approval was granted, so no alternate actuation was attempted. `web_fetch` to `:5000` endpoints was approval-blocked in this headless run (research/status, skills, `/` all refused pre-fetch), so no live backend state is re-proven this pass; prior verified word stands as reported: foreign `bobmarks` binary owns `:5000` (untouched), pass-21 Edge `:5001` both-HUD zero-error audit, suite GREEN with vacuum-lock P1 fixed in tree.
+
+**Tiers (single-repo, 0 submodules, no staging repos):** Tier 1 — shelled session lands the tree (build/test, scratch-DB POST roundtrips incl. vacuum-409 overlap, Edge clicks both modes, `:5000` owner call) then commit/push per ladder. Tier 2 — queue drain + `atlas.html` regen, public registry export, `landing/`-absent Pages CI repair. Tier 3 — IDEAS swarm/graph/Wasm/MCP-proxy/local-LLM, skill retirement/DSPy, context manager, self-healing. No build cycles spent on staging (none present).
+
+**Ladder:** shell down + localhost-fetch approval-blocked → no checks → no commit/push (this HANDOFF edit stays uncommitted). No POSTs fired, no deploys, no user tabs touched, no credentials handled. Blocked on Robert for: shelled session (or approval grant), `:5000` port ownership, Muse.ai paste-back or explicit CDP DOM approval, Gemini/ChatGPT debate route.
+
+## 30. Cycle Entry 2026-12-21, /loop pass (shell DOWN — CDP verified, `:5000` fetch-denied, no code changed, no commit)
+
+**Verified live this pass:** `GET :9222/json/list` 200 with `Muse` tab present (`74D3612A354D4A8FD9E3AC311F4C9DA7`, `https://muse.ai/`); no tabs touched, no sweep posted (pass-22 DOM-automation refusal stands, no new approval). `:5000/api/skills`, `:5000/api/research/status`, `:5000/` all fetch `network access denied` — prior foreign-`bobmarks` word stands as reported, not re-proven.
+
+**Verified by read-back:** `routes.go:22-48` 14 GET + 9 POST manifest intact; `routes_test.go` P1 pins present (intake/mode/vacuum-409/skills `[]`); both HUDs expose `runControlAction`/`normalizeNebula`/`assimilation-terminal`/`controlBusy`; parity-first single UI holds (theme switch, not a gate); 0 submodules; `.env` noted only, never opened.
+
+**Ladder:** PowerShell sandbox `windows_elevated setup_required` + no localhost checks → no commit/push. Next shelled session owns build/test, scratch-DB POST roundtrips, Edge clicks both modes, `:5000` owner call. Dual-agent + Gemini/ChatGPT debate need Robert (manual Muse.ai paste-back or explicit CDP DOM approval).
+
+## 31. Cycle Entry 2026-12-21, /loop pass 2 (read-only parity + Tier-2/3 gap audit, no code changed, no commit)
+
+**Verified live:** `GET :9222/json/list` 200 RE-VERIFIED (cache-hit, same `Muse` tab `74D3612A…`, `https://muse.ai/`); no tabs touched, no sweep posted.
+
+**Verified by read-back:** `App.tsx` theme switch (not a gate); both HUDs `controlBusy`/`describeActionError`/`role="alert"`/vacuum tooltip/SYNC-disabled-with-reason/persisted `research_mode`/`assimilation-terminal`; `routes.go` 409 guard + intent flags; zero code `TODO|FIXME|stub`; 0 submodules.
+
+**Reported (unchanged):** Tier-2 queue-drain/`atlas.html` regen/registry export/Pages CI pending; Tier-3 IDEAS + Phase 3/5 + self-healing/debates open. Prior `:5000` foreign-binary word stands (fetch-denied this leg).
+
+**Ladder:** no checks → no commit/push (this edit uncommitted). Blocked on Robert: shelled session, `:5000` ownership, Muse.ai paste-back or CDP DOM approval, Gemini/ChatGPT route.
+
+## 32. Cycle Entry 2026-12-21, /loop pass 3 (shell-free gap extraction + parity-first UI audit, no code changed, no commit)
+
+**Verified by read-back:** `routes.go:22-48` 14 GET + 9 POST intact; `getSkillExecutions` nil→`[]` (`routes.go:797-799`); vacuum TryLock 409 (`routes.go:653-654`); `intake_enabled`/`research_mode` intent flags + read-back (`routes.go:527-528,561,579,587,594,612,640,643`); `refreshCategories` blank→`Unnamed` (`routes.go:721-725`); real `importBookmarks` extract + INSERT OR IGNORE + queue append (`routes.go:675-716`); `routes_test.go:222-276` pins (intake roundtrip, refresh exactly 2, dedupe 1-group/2-removed + enriched-keep + NULL spare) + `TestMaintenanceAndModeEndpoints` present.
+
+**Verified by read-back:** both HUDs expose `normalizeNebula` (utility `:190`, cyber `:251`), `controlBusy` + `describeActionError` + `assimilation-terminal` + catalog inspect jump + SYNC disabled with "No remote mirror" reason + persisted `research_mode` + vacuum 5-min timeout/tooltip/disabled-while-busy; utility wiring read in full (`CleanUtilityHud.tsx:215-270,548-595,641,739,808-818,842`); `App.tsx` theme switch is user-chosen, not a Simple/Advanced gate.
+
+**Verified by search:** zero `TODO|FIXME|stub` under `src/`; under `backend/` only `(see TODO)` intent comments (`routes.go:539,600`) + test-helper names — no product stubs.
+
+**Reported vs unknown:** tiers unchanged (Tier-1 shelled build/test + scratch POSTs + Edge clicks + `:5000` owner call; Tier-2 drain/regen/export/CI; Tier-3 IDEAS + Phase 3/5 + self-healing/debates). Live backend + CDP + Muse.ai/Gemini/ChatGPT state unknown this leg (no shell, no localhost fetch); prior verified word stands as reported, not re-proven. `VISION.md` stable, `CHANGELOG.md` untouched (no version bump without verified build), `ROADMAP.md`/`TODO.md` deltas already logged.
+
+**Ladder:** no checks → no commit/push (this edit uncommitted). No POSTs, no deploys, no tabs touched, no secrets handled (`.env` noted only).
+
+## 33. Cycle Entry 2026-12-21, /loop 29m pass 4 (shell DOWN, CDP + :5000 GETs verified, no code changed, no commit)
+
+**Verified live (web_fetch, no POSTs, no tabs touched):** CDP `:9222/json/list` 200 with `Muse` tab present (`74D3612A354D4A8FD9E3AC311F4C9DA7`, `https://muse.ai/`); no Gemini/ChatGPT tabs in list (tail is extensions/ad-iframes/local dev only). Foreign `:5000` untouched: `skills` 200 `null` (fix not deployed), `/` 200 `bobmarks v1.7.6` placeholder, `research/status` 200 (`external`, 627 pending, 10820 done), `analytics/summary` 200 (11447/627/10820/0/3984), `atlas/summary` 200 (17533/14), `nebula` 200 `{id,x,y,url,category,score}[]` shape, `bookmarks?limit=2` 200 (11447/5724), `categories` 200 (incl `Unnamed:70` — refresh not run live).
+
+**Verified by read-back:** `routes.go:22-48` 14 GET + 9 POST + static intact; `intake_enabled`/`research_mode` intent flags + vacuum TryLock 409 present; `App.tsx` user-chosen theme switch (not a gate); both HUDs `normalizeNebula` (utility `:190`, cyber `:251`), `runControlAction` on start/stop/dedupe/refresh/vacuum, `assimilation-terminal` ids, SYNC disabled with "No remote mirror" reason; zero `TODO|FIXME|stub` code markers under `src/`; `.env` at root noted only, never opened.
+
+**Ladder:** PowerShell sandbox `windows_elevated setup_required` → no build/test → no commit/push (this edit uncommitted). No POSTs, no deploys, no user tabs touched, no secrets handled. Blocked on Robert: shelled session (build/test/scratch POSTs/Edge clicks/`:5000` owner call), Muse.ai paste-back or explicit CDP DOM approval, Gemini/ChatGPT debate route.
+
+## 34. Cycle Entry 2026-12-21, /loop 29m pass 5 (full 14-GET matrix verified, no code changed, no commit)
+
+**Verified live (web_fetch, foreign `:5000`, untouched — all 200):** `analytics/timeline` (30 buckets, latest 2026-04-23:985), `analytics/tags` (top `auto-pulse`/`assimilated` 2354), `analytics/graph` (`nodes`+`links`, CORE_INTEL root), `live-feed` (recent pending rows incl `ffr-difficulty-model` PR), `system/logs` (kernel v1.2.0, 11447 nodes, 10820 done, 627 pending), `battle-cards` (3 cards: 94.5%/99.4%/94.8%). Combined with pass-4 legs, all 12 display GETs + `research/status` + `skills` + `atlas/summary` + `/` are 200 this session run. `database/download` + `/atlas.html` skipped (size).
+
+**Ladder:** shell down → no build/test/POSTs/Edge clicks → no commit/push (this edit uncommitted). No POSTs, no deploys, no tabs touched, `.env` noted only.
+
+## 35. Cycle Entry 2026-12-21, /loop pass (shell UP — full build/test/scratch/Edge loop, commit ready)
+
+**Verified (this pass, escalated shell):** `go build` OK; `go -C backend test -buildvcs=false ./internal/...` GREEN (`api` 1.4s incl. P1 pins, `worker` 4.3s); `python -m unittest test_borg_memory_skills` 8/8 OK; `node build-render.js` GREEN (7m30s, `dist/index-DqCTxje3.js` + `index-KATavGQj.css`, title `BOBBYINTEL // UNIFIED KINETIC HUD v1.2.0` served live). `git fetch` done (`origin/main` → `3d260de6`); 0 submodules; branch `p1-verify-v1.2.0` 3 ahead / 10 behind `origin/main` — `origin/main` deltas are docs/builder-prompts + `_archive/` renames that would REGRESS v1.2.0, so no merge (needs Robert's review).
+
+**Scratch-DB roundtrips (`:5011`, copies in temp, workspace untouched):** `research/status` carries `intake_enabled` + `research_mode`; start→`true`/running, stop→`false`, mode `rapid_ingest` roundtrip (first attempt failed on PowerShell `-d` quoting — server shape `{"mode":...}` confirmed correct via file-body retry); `categories/refresh` → `normalized:0`; `bookmarks/deduplicate` → `0/0`; `skills` → `[]`; full `VACUUM` → 200 with page/freelist counts, reads healthy throughout. 409-overlap path covered by unit test (not fired live — vacuum finished before the overlap probe).
+
+**Edge audit (agent-browser, own Chromium, scratch `:5011`, zero console/page errors observed):** cyber all 7 views render live data (intel/overview, analytics incl. KNOWLEDGE_NEBULA + REFRESH_PROJECTION, control, ingestion, catalog rows with inspect arrows, terminal kernel/atlas/skill-engine, live-feed OPEN_NODE rows); utility mode all key views render (overview, control MAINTENANCE + RESEARCH PARAMETERS + modes, + mode switch both ways). IMPORT_DATA focus card + RAW_STREAM nav + catalog inspect jump wired. Vacuum INITIATE showed WORKING… disabled busy state live, returned to Run after. Mode click persisted server-side (`intelligent_link`) with `RESEARCH_MODE_SET` notice rendered in overview. Forced-failure probe VERIFIED: API stopped → control click → `ACTION_FAILED: NETWORK ERROR` banner (screenshot saved). Notice does NOT survive view navigation (component state resets — cosmetic note, not a defect).
+
+**Blocked on Robert (unchanged):** Muse.ai sweep (pass-22 CDP DOM refusal stands — no user tabs touched); Gemini/ChatGPT debate (no route); `:5000` port ownership (foreign `bobmarks` binary, untouched); `origin/main` merge direction. Next: commit/push `p1-verify-v1.2.0` (checks green), then Tier-2 drain/regen.

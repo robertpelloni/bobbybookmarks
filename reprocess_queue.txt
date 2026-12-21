@@ -1,4 +1,3 @@
-http://127.0.0.1:3000/signup
 http://themichiganlife.org/skilled-trade-careers?fbclid=IwY2xjawKv8jZleHRuA2FlbQIxMQABHjXwLhVPzBnFwi6EavPCI7jzWF06fOW6s7jW3uvNxLN0kmXEAsAQX2lywQGI_aem_PRkGsLwTt2N-0a-5WhHNmg&ig=
 http://www.dbvis.com/?rdt_cid=5310121860783261911&utm_source=reddit
 http://www.jamessawyer.co.uk/pub/cve_links.txt
@@ -1854,16 +1853,6 @@ https://news.ycombinator.com/item?id=39333306
 https://news.ycombinator.com/item?id=39585276
 https://news.ycombinator.com/item?id=41097905
 https://news.ycombinator.com/item?id=46846789
-https://news.ycombinator.com/newest
-https://news.ycombinator.com/newest?next=46487397&n=31
-https://news.ycombinator.com/newest?next=46714267&n=31
-https://news.ycombinator.com/newest?next=46742682&n=211
-https://news.ycombinator.com/newest?next=46864761&n=31
-https://news.ycombinator.com/newest?next=47131057&n=241
-https://news.ycombinator.com/news
-https://news.ycombinator.com/news?p=2
-https://news.ycombinator.com/news?p=4
-https://news.ycombinator.com/news?p=6
 https://news.ycombinator.com/user?id=ibobev
 https://newsroompanama.com/2025/05/10/why-the-united-states-releases-millions-of-flies-over-panama-every-week/
 https://nexphone.com/blog/the-tale-of-nexphone-one-phone-every-computer
@@ -1977,23 +1966,8 @@ https://research.keabase.com/
 https://restofworld.org/2025/builderai-ai-apps-downfall
 https://reticulum.network/manual/gettingstartedfast.html
 https://riffo.ai/rename
-https://robertpelloni.com/
 https://robertpelloni.com/nnt/
 https://robertpelloni.com/posts/
-https://robertpelloni.com/wp-admin/
-https://robertpelloni.com/wp-admin/edit.php
-https://robertpelloni.com/wp-admin/edit.php?post_type=post
-https://robertpelloni.com/wp-admin/post.php?action=edit&post=12523
-https://robertpelloni.com/wp-admin/post.php?action=edit&post=15070
-https://robertpelloni.com/wp-admin/post.php?action=edit&post=16140
-https://robertpelloni.com/wp-admin/post.php?post=17023&action=edit
-https://robertpelloni.com/wp-admin/post.php?post=26444&action=edit
-https://robertpelloni.com/wp-admin/post.php?post=27386&action=edit
-https://robertpelloni.com/wp-admin/post.php?post=27530&action=edit
-https://robertpelloni.com/wp-admin/post.php?post=32792&action=edit
-https://robertpelloni.com/wp-admin/post.php?post=32876&action=edit
-https://robertpelloni.com/wp-login.php?reauth=1&redirect_to=https://robertpelloni.com/wp-admin/edit.php
-https://robertpelloni.com/wp-login.php?reauth=1&redirect_to=https://robertpelloni.com/wp-admin/post.php?post=17023&action=edit
 https://robertreich.substack.com/p/what-my-father-taught-me-about-bullies
 https://rohitsoni007.github.io/mcp-gearbox/docs/guides/working-with-servers
 https://ronpaulinstitute.org/as-iran-war-escalates-congress-passes-automatic-involuntary-draft-registration/
@@ -2497,7 +2471,6 @@ https://www.enconvo.ai/
 https://www.engadget.com/ai/gemini-encouraged-a-man-commit-suicide-to-be-with-his-ai-wife-in-the-afterlife-lawsuit-alleges-153348434.html
 https://www.experimental-history.com/p/underrated-ways-to-change-the-world-b64
 https://www.extremeclarity.ai/worldview
-https://www.facebook.com/
 https://www.facebook.com/TrevorSheatz/
 https://www.facebook.com/events/1282987319520710
 https://www.facebook.com/groups/vibecodinglife/posts/1838913830030479
@@ -2537,7 +2510,6 @@ https://www.go2orientation.com/learn/course/online-learning-readiness-dist1000-o
 https://www.go2orientation.com/learn/course/online-learning-readiness-dist1000-oaklandcc"}&SAMLRequest=lVJdb5swFP0ryO/BYKAhFlCljapF6raoSfewl8gxl9YK2NTXhHS/foS0SvuwSns9Ol/32Nn1sam9A1hURuck9ANyXWTzzj3rB3jpAJ03EDTmpLOaG4EKuRYNIHeSr+ff7znzA95a44w0NTmTOYqm/lohEMG6IZN4v97DB5x4y0VOtlE1myZXV4EEESWBnMpIxCzepbs4TeNYRuWOTdksToNwECB2sNTohHaDR8CSSZBMwnjDQs5injCfzcLfxFsMtygt3Bj17FyLnFIj9rXQpZS+2TvhS9NQ0bYXePtkmLEKtBuF25DCca+qP23wCn2ULg8vGB+nFNHQ083Em7/fdWs0dg3YNdiDkvD4cH9J7fve/2x8TpYSEEcjKt/klyrEW72tfKN0qfTT1wPvziTk3zab1WT1c70h3p2xEsa3zUklagRSZKc0Pm5oi//o14ATpXDi0i+jH62yH0Oj5WJlaiVfT8GNcP8uHPrhiKhyUo1U3mlsQapKQTmMWtemv7UgHOTE2Q4ILTL68ZMWfwE=
 https://www.google.com/maps/contrib/104551726696723383560/@42.55325,-82.991172,17z/data=!3m1!4b1?entry=ttu&g_ep=EgoyMDI1MTEwNS4wIKXMDSoASAFQAw==
 https://www.google.com/maps/place/Hyper+Beam+Free+Play+Exergaming+%26+Rhythm+Arcade/@42.5531128,-82.9911618,3a,75y,90t/data=!3m8!1e5!3m6!1sAF1QipPcr-kMMihfvdSId9B_bR46hkXsyhj4HlHVXU7j!2e10!3e10!6shttps:%2F%2Flh3.googleusercontent.com%2Fp%2FAF1QipPcr-kMMihfvdSId9B_bR46hkXsyhj4HlHVXU7j%3Dw203-h114-k-no!7i1280!8i720!4m9!3m8!1s0x8824dbe637db426f:0xe6bb9d1202bb83c8!8m2!3d42.55325!4d-82.991172!10e5!14m1!1BCg4KCi9tLzAzYnQxZ2gwAQ!16s%2Fg%2F11j1m7_93k?entry=ttu&g_ep=EgoyMDI1MTEwNS4wIKXMDSoASAFQAw==
-https://www.google.com/search?client=firefox-b-1-d&q=memory+mcp
 https://www.google.com/url?cd=&esrc=s&opi=89978449&q=&rct=j&sa=t&source=web&url=https://aiartists.org/fractal-art-generators&usg=AOvVaw1fUnLLQ2n9H6Iwm7glnXB9&ved=2ahUKEwi91qPi5OyLAxUhk4kEHSTuGfEQFnoECAkQAQ
 https://www.google.com/url?cd=&esrc=s&opi=89978449&q=&rct=j&sa=t&source=web&url=https://alternativeto.net/software/jwildfire/&usg=AOvVaw2-b6Bfelp7GpeZrzZHyERH&ved=2ahUKEwjC1_zP5eyLAxV3jYkEHVfPInUQFnoECAgQAQ
 https://www.google.com/url?cd=&esrc=s&opi=89978449&q=&rct=j&sa=t&source=web&url=https://alternativeto.net/software/ultra-fractal/&usg=AOvVaw2YyvQNBKCnwUaCRSMK2crz&ved=2ahUKEwjC1_zP5eyLAxV3jYkEHVfPInUQFnoECAwQAQ
@@ -2588,8 +2560,6 @@ https://www.hyperstack.cloud/rtx-a6000
 https://www.imagenomic.com/products/portraiture
 https://www.infinitetalk.net/
 https://www.infoq.com/news/2026/02/ai-coding-skill-formation/
-https://www.instagram.com/accounts/login/?next=https%3A%2F%2Fwww.instagram.com%2Farjun.works%3Figsh%3DNTc4MTIwNjQ2YQ%25253D%25253D%26utm_source%3Dqr&is_from_rle
-https://www.instagram.com/reel/DFX4xuEu8W-?igsh=ZG42cXFjYjg3ZWFs
 https://www.irs.gov/filing/irs-free-file-do-your-taxes-for-free
 https://www.jampa.dev/p/llms-and-the-lessons-we-still-havent
 https://www.jan.ai/
@@ -2686,7 +2656,6 @@ https://www.npopov.com/2026/01/11/LLVM-The-bad-parts.html
 https://www.npr.org/sections/planet-money/2025/09/23/g-s1-90054/how-does-the-s-p-500-work
 https://www.npr.org/sections/shots-health-news/2024/12/19/nx-s1-5234143/fda-healthy-food-labels-diet
 https://www.nps.gov/articles/000/constitutionalconvention-september17.htm
-https://www.nytimes.com/games/wordle/index.html
 https://www.oaklandcc.edu/
 https://www.oaklandcc.edu/academic-calendar
 https://www.oaklandcc.edu/academic-calendar/refund_info#dates
@@ -2924,7 +2893,6 @@ https://www.youtube.com/channel/UCvfyqLvE_-S-k992pkp62Ug
 https://www.youtube.com/feed/history
 https://www.youtube.com/playlist?list=PLYqNv2Z3YYI7wBt03A5oG963GjgI4QAwk
 https://www.youtube.com/playlist?list=WL
-https://www.youtube.com/results?search_query=chevrolet+cruze+2015+driver+window+bracket
 https://www.youtube.com/shorts/BhodJHu-d-w
 https://www.youtube.com/shorts/XhYEX31cVQs
 https://www.youtube.com/shorts/h61SLesToLI

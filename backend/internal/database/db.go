@@ -44,6 +44,18 @@ func ResolveRootPath(rel string) string {
 	return rel
 }
 
+// configureSQLitePool serializes access through a single pooled connection
+// and sets a busy-timeout so short overlaps (e.g. a control write racing a
+// live-view read) wait instead of failing fast with SQLITE_BUSY. Without
+// this, a long exclusive operation like VACUUM makes concurrent endpoints
+// return instant 500s/zeros (P1 2026-12-21: vacuum lock contention).
+func configureSQLitePool(db *sqlx.DB) {
+	db.SetMaxOpenConns(1)
+	if _, err := db.Exec("PRAGMA busy_timeout=5000"); err != nil {
+		log.Printf("PRAGMA busy_timeout failed: %v", err)
+	}
+}
+
 func connectOptionalDB(rel string) *sqlx.DB {
 	p := ResolveRootPath(rel)
 	if info, err := os.Stat(p); err != nil || info.Size() == 0 {
@@ -54,6 +66,7 @@ func connectOptionalDB(rel string) *sqlx.DB {
 		log.Printf("Optional DB %s not connected: %v", p, err)
 		return nil
 	}
+	configureSQLitePool(db)
 	return db
 }
 
@@ -91,6 +104,7 @@ func InitDB() {
 	if err != nil {
 		log.Fatalf("CRITICAL: Failed to connect to database %s: %v", BookmarksDBPath, err)
 	}
+	configureSQLitePool(DB)
 	IsBorgSchema = DetectSchema(DB)
 	log.Printf("Main database connected (BorgSchema=%v).", IsBorgSchema)
 

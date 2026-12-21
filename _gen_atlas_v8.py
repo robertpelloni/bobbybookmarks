@@ -78,6 +78,17 @@ def bar(count, max_count, width=20):
     return '█' * filled + '░' * (width - filled)
 
 
+def _num(x, default=0.0):
+    """Coerce a DB value to float; NULL/text garbage becomes default.
+
+    One bad row must not abort the whole 14-layer regen run.
+    """
+    try:
+        return float(x)
+    except (TypeError, ValueError):
+        return default
+
+
 def gen_layer_md(atl, layer_name):
     """Generate markdown for a single layer."""
     a = atl.cursor()
@@ -103,11 +114,11 @@ def gen_layer_md(atl, layer_name):
     # Stats
     total = len(entries)
     standout_count = sum(1 for e in entries if e[12])
-    avg_signal = sum(e[8] for e in entries) / total
+    avg_signal = sum(_num(e[8]) for e in entries) / total
     # Aggregate innovation across ALL entries (not per-subcat)
     inn_dist = defaultdict(int)
     for e in entries:
-        inn_rounded = int(e[6])
+        inn_rounded = int(_num(e[6]))
         inn_dist[inn_rounded] += 1
     max_inn = max(inn_dist.values()) if inn_dist else 1
     
@@ -158,7 +169,7 @@ def gen_layer_md(atl, layer_name):
             other_entries.extend(sub_entries)
     # Combine any existing 'Other Tools' entries too
     if other_entries:
-        subcats['Other Tools'] = sorted(other_entries, key=lambda x: -x[8])
+        subcats['Other Tools'] = sorted(other_entries, key=lambda x: -_num(x[8]))
     
     # Sort subcats by count desc
     subcats_sorted = sorted(subcats.items(), key=lambda x: -len(x[1]))
@@ -190,10 +201,12 @@ def gen_layer_md(atl, layer_name):
     lines.append('')
     for i, e in enumerate(entries[:20], 1):
         eid, url, pt, sd, ld, feats, inn, qual, sig, owner, repo, tags, is_so, verdict, other_layers = e
-        name = f'{owner}/{repo}' if owner and repo else (pt or url.split('/')[-1])
+        sig = _num(sig)
+        url_safe = url or ''
+        name = f'{owner}/{repo}' if owner and repo else (pt or (url_safe.split('/')[-1] if url_safe else f'entry-{eid}'))
         badge = signal_badge(sig)
         desc_short = (sd[:100] + '...') if sd and len(sd) > 100 else (sd or 'No description')
-        lines.append(f'{i}. **[{name}]({url})** ⚡{sig:.0f} · {badge} — {desc_short}')
+        lines.append(f'{i}. **[{name}]({url_safe})** ⚡{sig:.0f} · {badge} — {desc_short}')
     
     lines.append('')
     lines.append('---')
@@ -203,7 +216,7 @@ def gen_layer_md(atl, layer_name):
     lines.append('## Contents')
     lines.append('')
     for subcat_name, subcat_entries in subcats_sorted:
-        sc_avg = sum(e[8] for e in subcat_entries) / len(subcat_entries)
+        sc_avg = sum(_num(e[8]) for e in subcat_entries) / len(subcat_entries)
         anchor = subcat_name.lower().replace(' ', '-').replace('&', '').replace('/', '-')
         lines.append(f'- [{subcat_name.title()}](#{anchor}) — {len(subcat_entries)} tools · ⚡{sc_avg:.0f}')
     
@@ -213,7 +226,7 @@ def gen_layer_md(atl, layer_name):
     
     # Full entries by subcategory
     for subcat_name, subcat_entries in subcats_sorted:
-        sc_avg = sum(e[8] for e in subcat_entries) / len(subcat_entries)
+        sc_avg = sum(_num(e[8]) for e in subcat_entries) / len(subcat_entries)
         anchor = subcat_name.lower().replace(' ', '-').replace('&', '').replace('/', '-')
         lines.append(f'## {subcat_name.title()}')
         lines.append(f'> {len(subcat_entries)} tools · avg signal ⚡{sc_avg:.0f}')
@@ -221,14 +234,18 @@ def gen_layer_md(atl, layer_name):
         
         for i, e in enumerate(subcat_entries, 1):
             eid, url, pt, sd, ld, feats, inn, qual, sig, owner, repo, tags, is_so, verdict, other_layers = e
-            name = f'{owner}/{repo}' if owner and repo else (pt or url.split('/')[-1])
+            inn_f = _num(inn)
+            qual_f = _num(qual)
+            sig = _num(sig)
+            url_safe = url or ''
+            name = f'{owner}/{repo}' if owner and repo else (pt or (url_safe.split('/')[-1] if url_safe else f'entry-{eid}'))
             badge = signal_badge(sig)
-            q_display = f'Q{qual:.1f}' if qual >= 0.1 else 'Q0.0'
+            q_display = f'Q{qual_f:.1f}' if qual_f >= 0.1 else 'Q0.0'
             other_count = len((other_layers or '').split('|')) if other_layers else 0
-            
+
             # Header
-            lines.append(f'### {i}. [{name}]({url})')
-            lines.append(f'`{inn:.1f}` {"★★★" if inn >= 10 else "★★" if inn >= 9 else "★"} ⚡{sig:.0f} {q_display}{signal_icon(sig)} {badge}')
+            lines.append(f'### {i}. [{name}]({url_safe})')
+            lines.append(f'`{inn_f:.1f}` {"★★★" if inn_f >= 10 else "★★" if inn_f >= 9 else "★"} ⚡{sig:.0f} {q_display}{signal_icon(sig)} {badge}')
             if other_count > 0:
                 lines.append(f'↗{other_count + 1} layers')
             lines.append('')
@@ -354,46 +371,59 @@ def gen_index_md(layer_stats):
 
 
 def main():
+    if not os.path.exists(DB):
+        print(f'ERROR: {DB} not found — run the enrichment drain first (deep_research.py / _research_worker_v3.py).')
+        return 1
     atl = sqlite3.connect(DB)
+    try:
+        # Get all layers
+        try:
+            a = atl.cursor()
+            a.execute("SELECT DISTINCT layer FROM layer_membership ORDER BY layer")
+            layers = [row[0] for row in a.fetchall()]
+        except sqlite3.Error as e:
+            print(f'ERROR: {DB} is missing layer_membership ({e}) — re-run enrichment before regen.')
+            return 1
     
-    # Get all layers
-    a = atl.cursor()
-    a.execute("SELECT DISTINCT layer FROM layer_membership ORDER BY layer")
-    layers = [row[0] for row in a.fetchall()]
-    
-    print(f'Regenerating {len(layers)} layer markdown files from {DB}...')
-    print()
-    
-    layer_stats = []
-    
-    for layer_name in layers:
-        result = gen_layer_md(atl, layer_name)
-        if result is None:
-            print(f'  SKIP: {layer_name} (no entries)')
-            continue
-        
-        md_content, fname, total, standout, avg_signal = result
-        filepath = os.path.join(OUTDIR, f'{fname}.md')
-        
-        with open(filepath, 'w', encoding='utf-8') as f:
-            f.write(md_content)
-        
-        layer_stats.append((layer_name, total, standout, avg_signal))
-        size_kb = len(md_content.encode('utf-8')) / 1024
-        print(f'  {fname}.md: {total:,} tools, {standout} standout, avg signal {avg_signal:.0f}, {size_kb:.0f}KB')
-    
-    # Sort layer stats by count desc for index
-    layer_stats.sort(key=lambda x: -x[1])
-    
-    # Generate master index
-    index_md = gen_index_md(layer_stats)
-    index_path = os.path.join(OUTDIR, 'BORG_ATLAS_INDEX.md')
-    with open(index_path, 'w', encoding='utf-8') as f:
-        f.write(index_md)
-    print(f'\n  BORG_ATLAS_INDEX.md: {sum(s[1] for s in layer_stats):,} total tools across {len(layer_stats)} layers')
-    
-    atl.close()
-    print('\nDone!')
+        print(f'Regenerating {len(layers)} layer markdown files from {DB}...')
+        print()
+
+        layer_stats = []
+
+        for layer_name in layers:
+            try:
+                result = gen_layer_md(atl, layer_name)
+            except Exception as e:
+                print(f'  SKIP: {layer_name} (error: {e})')
+                continue
+            if result is None:
+                print(f'  SKIP: {layer_name} (no entries)')
+                continue
+
+            md_content, fname, total, standout, avg_signal = result
+            filepath = os.path.join(OUTDIR, f'{fname}.md')
+
+            with open(filepath, 'w', encoding='utf-8') as f:
+                f.write(md_content)
+
+            layer_stats.append((layer_name, total, standout, avg_signal))
+            size_kb = len(md_content.encode('utf-8')) / 1024
+            print(f'  {fname}.md: {total:,} tools, {standout} standout, avg signal {avg_signal:.0f}, {size_kb:.0f}KB')
+
+        # Sort layer stats by count desc for index
+        layer_stats.sort(key=lambda x: -x[1])
+
+        # Generate master index
+        index_md = gen_index_md(layer_stats)
+        index_path = os.path.join(OUTDIR, 'BORG_ATLAS_INDEX.md')
+        with open(index_path, 'w', encoding='utf-8') as f:
+            f.write(index_md)
+        print(f'\n  BORG_ATLAS_INDEX.md: {sum(s[1] for s in layer_stats):,} total tools across {len(layer_stats)} layers')
+
+        print('\nDone!')
+        return 0
+    finally:
+        atl.close()
 
 
 if __name__ == '__main__':

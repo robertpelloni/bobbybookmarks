@@ -9,9 +9,15 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/gofiber/fiber/v2"
 )
+
+// vacuumMu guards against overlapping VACUUM runs: SQLite takes an
+// exclusive lock for the whole rebuild, so a second concurrent call would
+// either queue for minutes or fail. Callers get an explicit 409 instead.
+var vacuumMu sync.Mutex
 
 func RegisterRoutes(app *fiber.App) {
 	api := app.Group("/api")
@@ -644,6 +650,10 @@ func vacuumDatabase(c *fiber.Ctx) error {
 	if database.DB == nil {
 		return c.Status(500).JSON(fiber.Map{"error": "database not initialized"})
 	}
+	if !vacuumMu.TryLock() {
+		return c.Status(409).JSON(fiber.Map{"error": "vacuum already running — wait for the current run to finish"})
+	}
+	defer vacuumMu.Unlock()
 	var before, freeBefore int
 	_ = database.DB.Get(&before, "PRAGMA page_count")
 	_ = database.DB.Get(&freeBefore, "PRAGMA freelist_count")

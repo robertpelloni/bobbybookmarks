@@ -340,6 +340,18 @@ func TestMaintenanceAndModeEndpoints(t *testing.T) {
 	} else if _, ok := body["page_count_after"].(float64); !ok {
 		t.Fatalf("vacuum must report page_count_after, got %+v", body)
 	}
+
+	// A second overlapping VACUUM must get an explicit 409, never a
+	// silent queue or a bare ok (P1 2026-12-21: vacuum lock contention).
+	vacuumMu.Lock()
+	func() {
+		defer vacuumMu.Unlock()
+		if code, body := call("POST", "/api/database/vacuum", ""); code != 409 {
+			t.Fatalf("overlapping vacuum expected 409, got %d %+v", code, body)
+		} else if _, ok := body["error"].(string); !ok || body["error"] == "" {
+			t.Fatalf("overlapping vacuum must carry a non-empty error, got %+v", body)
+		}
+	}()
 }
 
 func TestControlEndpointsNeedDB(t *testing.T) {

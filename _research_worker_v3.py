@@ -14,6 +14,8 @@ from datetime import datetime
 from bs4 import BeautifulSoup
 from urllib.parse import urlparse
 
+from deduplicator import normalize_url
+
 sys.stdout.reconfigure(encoding='utf-8')
 os.makedirs('logs', exist_ok=True)
 
@@ -28,6 +30,43 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 ATLAS_DB = 'atlas.db'
+
+# Queue files drained in order (mirrors deep_research.QUEUE_FILES).
+QUEUE_FILES = ['bookmarks.txt', 'incoming_resources.txt', '_new_to_process.txt', 'reprocess_queue.txt']
+
+# Pre-fetch intake guard (mirrors deep_research.should_skip_url): loopback /
+# LAN hosts and known spam domains never enter the fetch/LLM queue.
+SPAM_DOMAINS = [
+    "temu.com", "pharmacy2home.com", "inawera.com",
+    "vaporesso.com", "smoktech.com",
+]
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
+
+
+def _should_skip_intake_url(url):
+    """Pre-fetch guard: True for loopback/LAN hosts + known spam domains."""
+    try:
+        parsed = urlparse((url or "").strip())
+        host = (parsed.hostname or "").lower()
+        if not host:
+            return True, "empty_host"
+        if host in LOCAL_HOSTS or host.startswith("127.") or host.endswith(".local"):
+            return True, "local_host:" + host
+        if host.startswith("10.") or host.startswith("192.168."):
+            return True, "private_host:" + host
+        if host.startswith("172."):
+            try:
+                second = int(host.split(".")[1])
+                if 16 <= second <= 31:
+                    return True, "private_host:" + host
+            except (ValueError, IndexError):
+                pass
+        for spam_domain in SPAM_DOMAINS:
+            if spam_domain in host:
+                return True, "spam:" + spam_domain
+        return False, None
+    except Exception:
+        return True, "unparseable"
 
 LMSTUDIO_URL = "http://localhost:1234/v1/chat/completions"
 
@@ -448,28 +487,48 @@ def main():
     if args.phase in ('new', 'both'):
         logger.info("\n--- PHASE 1: Ingesting new URLs from incoming_resources.txt ---")
         
-        # Load existing URLs
+        # Load existing URLs (normalized: tracking-param / trailing-slash
+        # variants of the same thread must not re-enter the queue).
         a.execute('SELECT url FROM entries')
-        existing_urls = set(r[0] for r in a.fetchall())
+        existing_urls = set()
+        for r in a.fetchall():
+            try:
+                existing_urls.add(normalize_url(r[0]))
+            except Exception:
+                existing_urls.add(r[0])
         a.execute('SELECT LOWER(owner)||"/"||LOWER(repo) FROM entries WHERE owner IS NOT NULL AND repo IS NOT NULL')
         existing_repos = set(r[0] for r in a.fetchall())
         
-        # Parse incoming resources
+        # Parse queue files (normalized dedup, incl. within-file dups:
+        # lines 1=7, 6=14, 9=15, 2=16 and mweb_loid variants collapse).
         new_urls = []
-        with open('incoming_resources.txt', 'r', encoding='utf-8') as f:
-            for line in f:
-                url = line.strip()
-                if not url:
-                    continue
-                if url in existing_urls:
-                    continue
-                # Check GitHub repos too
-                m = re.match(r'https://github\.com/([^/]+)/([^/?#\s]+)', url)
-                if m:
-                    repo_key = f'{m.group(1).lower()}/{m.group(2).lower()}'
-                    if repo_key in existing_repos:
+        seen_in_batch = set()
+        for queue_file in QUEUE_FILES:
+            if not os.path.exists(queue_file):
+                continue
+            with open(queue_file, 'r', encoding='utf-8', errors='ignore') as f:
+                for line in f:
+                    url = line.strip()
+                    if not url.startswith('http'):
                         continue
-                new_urls.append(url)
+                    try:
+                        norm = normalize_url(url)
+                    except Exception:
+                        norm = url
+                    if norm in existing_urls or norm in seen_in_batch:
+                        continue
+                    skip, skip_reason = _should_skip_intake_url(url)
+                    if skip:
+                        logger.info("Skipping %s: %s", url[:80], skip_reason)
+                        continue
+                    # Check GitHub repos too
+                    m = re.match(r'https://github\.com/([^/]+)/([^/?#\s]+)', url)
+                    if m:
+                        repo_key = f'{m.group(1).lower()}/{m.group(2).lower()}'
+                        if repo_key in existing_repos:
+                            continue
+                    seen_in_batch.add(norm)
+                    new_urls.append(url)
         
         logger.info(f"New URLs to ingest: {len(new_urls)}")
         

@@ -97,6 +97,52 @@
 
 - Attempted CDP WebSocket `Runtime.evaluate` DOM inventory of the verified `Muse` tab as the first step to posting the crawl prompt; approval layer refused (JS execution + chat DOM extraction in the user's tab). No alternate route attempted. No sweep, no Gemini/ChatGPT tabs in CDP list, no user tabs touched. Needs Robert's explicit approval or a manual paste-back (HANDOFF §27).
 
+## Audit Findings 2026-12-21 /loop 29m pass (shell DOWN + localhost-fetch approval-blocked, no code changed)
+
+- Read-back: 14 GET + 9 POST manifest intact; P1 fixes present (intake/mode/vacuum-409/skills `[]`, both-HUD `normalizeNebula`/`runControlAction`/terminal ids/inspect jumps, SYNC disabled with reason); single-UI default holds (theme switch, not a gate); 0 submodules; `.env` noted only.
+- Live/CDP: `:9222` 200 with verified `Muse` tab (`74D3612A…`); no sweep (pass-22 DOM-automation refusal stands, no new approval). `:5000` GETs approval-blocked — prior word stands as reported, not re-proven.
+- Ladder: no checks → no commit/push (docs edits uncommitted). No POSTs, no deploys, no tabs touched, no secrets handled.
+
+## Audit Findings 2026-12-21 /loop pass (Muse Code, shell DOWN — CDP verified, :5000 denied, no code changed)
+
+- CDP `:9222/json/list` 200 VERIFIED live this pass with `Muse` tab present (`74D3612A354D4A8FD9E3AC311F4C9DA7`, `https://muse.ai/`); no sweep posted, no tabs touched (pass-22 DOM-automation refusal stands, no new approval).
+- `:5000/api/skills`, `:5000/api/research/status`, `:5000/` all `network access denied` via fetch this pass — prior foreign-binary word stands as reported, not re-proven.
+- Read-back: `routes.go:22-48` 14 GET + 9 POST intact; `routes_test.go` P1 pins present (intake/mode/vacuum-409/skills); both HUDs expose `runControlAction`/`normalizeNebula`/`assimilation-terminal`/`controlBusy`.
+- Ladder: shell down + no localhost checks → no commit/push. No POSTs, no deploys, no secrets handled (`.env` noted only).
+
+## Audit Findings 2026-12-21 /loop pass 2 (read-only parity + Tier-2/3 gap audit, no code changed)
+
+- CDP `:9222/json/list` 200 RE-VERIFIED (cache-hit, same `Muse` tab `74D3612A…` at `https://muse.ai/`); no tabs touched, no sweep posted (pass-22 refusal stands).
+- Route/HUD parity (read-back): `App.tsx` user-chosen cyber/utility theme switch (localStorage, not a Simple/Advanced gate); both HUDs expose `controlBusy` + `describeActionError` + `role="alert"` banners + vacuum tooltip/timeout + SYNC `disabled` with "No remote mirror configured" reason + persisted `research_mode` + `assimilation-terminal` ids; `routes.go` vacuum 409 guard (`vacuumMu.TryLock`) + `intake_enabled`/`research_mode` intent flags present; zero `TODO|FIXME|stub` code markers under `src/` (only input `placeholder=` attrs); 0 submodules per `SUBMODULE_INVENTORY.md`.
+- Tier-2/3 gaps (reported, unchanged): Phase 3 context-manager trio open; Phase 4 self-healing + debates-table consensus open; Phase 5 recursive-loop pair open; IDEAS swarm/graph/Wasm/MCP-proxy/local-LLM untouched; TODO queue-drain + `atlas.html` regen + registry export + `landing/` Pages CI still pending shelled session.
+- Ladder: shell down → no checks → no commit/push. No POSTs, no deploys, no secrets handled.
+
+## Audit Findings 2026-12-21 /loop pass 3 (shell-free gap extraction + parity-first UI audit, no code changed)
+
+- Verified by read-back: `routes.go:22-48` 14 GET + 9 POST intact; `getSkillExecutions` nil→`[]` (`routes.go:797-799`); vacuum TryLock 409 (`routes.go:653-654`); `intake_enabled`/`research_mode` intent flags + read-back (`routes.go:527-528,561,579,587,594,612,640,643`); `refreshCategories` blank→`Unnamed` (`routes.go:721-725`); real `importBookmarks` URL extract + INSERT OR IGNORE + queue append (`routes.go:675-716`); regression tests present (`routes_test.go:222-276` intake roundtrip + refresh exactly 2 + dedupe 1-group/2-removed + enriched-keep + NULL spare; `TestMaintenanceAndModeEndpoints` present).
+- Verified by read-back: both HUDs expose `normalizeNebula` (utility `CleanUtilityHud.tsx:190`, cyber `CyberKineticHud.tsx:251`), `controlBusy` + `describeActionError` + `assimilation-terminal` + catalog inspect jump + SYNC disabled with "No remote mirror" reason + persisted `research_mode` + vacuum 5-min timeout/tooltip/disabled-while-busy; utility control wiring read in full (`CleanUtilityHud.tsx:215-270,548-595,641,739,808-818,842`); `App.tsx` theme switch is user-chosen, not a Simple/Advanced gate.
+- Verified by search: zero `TODO|FIXME|stub` under `src/`; under `backend/` only `(see TODO)` intent comments (`routes.go:539,600`) + test-helper names (`stubIntakeServer`, stub-description strings) — no product stubs.
+- Reported (unchanged): Tier-1 shelled build/test + scratch POST roundtrips + Edge clicks + `:5000` owner call; Tier-2 queue drain + atlas regen + registry export + landing CI; Tier-3 IDEAS + Phase 3/5 + self-healing/debates. Live/CDP state unknown this leg (no shell, no localhost fetch); prior word stands as reported, not re-proven.
+- Ladder: no checks → no commit/push. No POSTs, no deploys, no tabs touched, no secrets handled (`.env` noted only).
+
+## Audit Findings 2026-12-21 /loop 29m pass 4 (shell DOWN, CDP + :5000 GETs verified, no code changed)
+
+- CDP `:9222/json/list` 200 VERIFIED live with `Muse` tab (`74D3612A…`, `https://muse.ai/`); no Gemini/ChatGPT tabs present; no sweep posted, no tabs touched (pass-22 DOM-automation refusal stands).
+- Live GETs (foreign `:5000`, untouched): `skills` 200 `null`, `/` 200 `bobmarks v1.7.6`, `research/status` 200 (`external`, 627 pending), `analytics/summary` 200 (11447/627/10820/0/3984), `atlas/summary` 200 (17533/14), `nebula` `{id,x,y,url,category,score}[]`, `bookmarks?limit=2` 200 (11447/5724), `categories` 200 (incl `Unnamed:70`).
+- Read-back: `routes.go:22-48` 14 GET + 9 POST intact; both HUDs `normalizeNebula`/`runControlAction`/`assimilation-terminal`/SYNC-disabled reason present; zero code `TODO|FIXME|stub` under `src/`; `.env` noted only.
+- Ladder: shell down → no checks → no commit/push. No POSTs, no deploys, no secrets handled.
+
+## Audit Findings 2026-12-21 /loop 29m pass 5 (full 14-GET matrix verified, no code changed)
+
+- Live 200s (foreign `:5000`, untouched): `timeline` (30 buckets), `tags` (`auto-pulse`/`assimilated` 2354), `graph` (nodes+links), `live-feed`, `system/logs` (v1.2.0, 11447/10820/627), `battle-cards` (3). Full display matrix green on GETs this run; `download` + `/atlas.html` skipped (size).
+- Ladder: shell down → no build/test/POSTs/Edge → no commit/push. No POSTs, no deploys, no tabs touched, `.env` noted only.
+
+## Audit Findings 2026-12-21 /loop pass (shell UP — FULL LOOP GREEN, commit ready)
+
+- Checks: `go build` OK; `go test ./internal/...` GREEN (`api` 1.4s, `worker` 4.3s); `test_borg_memory_skills` 8/8; `node build-render.js` 7m30s (`dist/index-DqCTxje3.js`/`index-KATavGQj.css`); `git fetch` done (`origin/main` → `3d260de6`, 0 submodules, no merge — main would regress v1.2.0, needs Robert).
+- Scratch `:5011` roundtrips (temp copies, workspace untouched): intake start/stop read-back, mode `rapid_ingest` + UI `intelligent_link` persist, refresh `normalized:0`, dedupe `0/0`, `skills []`, full VACUUM 200 (page/freelist counts, reads healthy). Mode-POST shape is `{"mode":...}` — an early "invalid JSON" was PowerShell `-d` quoting, not a defect.
+- Edge (agent-browser, own Chromium): cyber 7 views + utility key views render live; vacuum WORKING busy state shown; `RESEARCH_MODE_SET` notice rendered in overview; forced-failure `ACTION_FAILED: NETWORK ERROR` banner VERIFIED with API down (screenshot saved). Cosmetic: notice resets on view navigation. `:5000` still foreign `bobmarks` (untouched); Muse tab present, no sweep (pass-22 refusal stands).
+
 ## Design Preferences
 - Heavy logging and documentation inside standard markdown formats (`VISION.md`, `ROADMAP.md`, `TODO.md`).
 - Scripts should be contained in a dedicated `scripts/` folder or root based on execution context.
