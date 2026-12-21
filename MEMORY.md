@@ -166,3 +166,31 @@
 ## Design Preferences
 - Heavy logging and documentation inside standard markdown formats (`VISION.md`, `ROADMAP.md`, `TODO.md`).
 - Scripts should be contained in a dedicated `scripts/` folder or root based on execution context.
+
+## Audit Findings 2026-12-21 /loop 29m pass 7 (Muse Code, shell DOWN — CDP + :5000 GETs verified, no code changed)
+
+- CDP `:9222/json/list` 200 VERIFIED live with `Muse` tab (`74D3612A…`, `https://muse.ai/`); ~30 targets, no Gemini/ChatGPT tabs; no sweep posted, no tabs touched (pass-22 DOM-automation refusal stands).
+- Live (foreign `:5000`, untouched): `skills` 200 `null` (fix not deployed); `/` 200 `bobmarks v1.7.7` (was v1.7.6 — sibling binary updated outside this repo, still foreign); `atlas/summary` 200 (17533/14); `research/status` timed out (unknown; prior word `external`/627 stands as reported).
+- Read-back: `routes.go:22-48` 14 GET + 9 POST intact; both HUDs expose `normalizeNebula` + `runControlAction`; `.env` noted only, never opened.
+- Ladder: shell down → no checks → no commit/push. No POSTs, no deploys, no secrets handled.
+
+## Audit Findings 2026-12-21 /loop 29m pass 8 (Muse Code, shell DOWN — full GET matrix + HUD parity, no code changed)
+
+- Live 200s (foreign `:5000`, untouched): `analytics/summary` (11447/627/10820/0/3984), `nebula` `{id,x,y,url,category,score}[]` shape, `bookmarks?limit=2` (11447/5724), `categories` (incl `Unnamed:70` — refresh not run live, no POSTs). Pass-7 legs (`skills null`, `/ bobmarks v1.7.7`, `atlas/summary` 17533/14) stand without redo.
+- Read-back: `App.tsx` user-chosen cyber/utility switch (not a gate); both HUDs `useState<'intel'|…>` 7 views each; utility `controlBusy` + vacuum Working state present.
+- Gap extraction: no new defects — manifest intact, parity holds, Tier-2/3 unchanged. `ROADMAP.md`/`TODO.md` need no new entries. Muse.ai sweep not posted (pass-22 refusal stands).
+
+## Audit Findings 2026-12-21 /loop Tier-1 dual-agent QA pass 9 (shell DOWN — remaining GETs + HUD wiring, no code changed)
+
+- Live 200s (foreign `:5000`, untouched): `live-feed` (pending rows), `system/logs` (v1.2.0, 11447/10820/627), `battle-cards` (3 cards, retry 200 after one timeout), `analytics/timeline` (30 buckets), `analytics/tags` (`assimilated`/`auto-pulse` 2354), `analytics/graph` (CORE_INTEL root). Full 14-GET matrix 200 this cycle run with passes 7–8 (`research/status` timeout stands as reported; `download` + `/atlas.html` skipped).
+- Read-back: both HUDs query all six (utility `:279-327`, cyber `:340-388`); `actionError`/`describeActionError`/`controlBusy` + `role="alert"` banners present in both.
+- Ladder: no checks → no commit/push. No POSTs, no deploys, no tabs touched, `.env` noted only.
+- Ladder: no checks → no commit/push. No POSTs, no deploys, no tabs touched, `.env` noted only.
+
+## Audit Findings 2026-12-21 /loop 29m pass (Muse Code, shell UP — suite GREEN + CDP/:5000 re-verified, docs commit)
+
+- Checks (escalated shell): `go build -buildvcs=false` OK; `go test -buildvcs=false -count=1 ./internal/...` GREEN (`api` 0.607s, `worker` 4.680s). No code changed — no rebuild, no scratch POSTs (§37 roundtrips stand).
+- Live (web_fetch, foreign `:5000`, untouched): `skills` 200 `null`; `research/status` 200 (`external`, 627 pending, 10820 done); `atlas/summary` 200 (17533/14); `analytics/summary` 200 (11447/627/10820/0/3984); `categories` 200 (`Unnamed:70`); `nebula` `{id,x,y,url,category,score}[]`; `/` 200 `bobmarks v1.7.7`.
+- Live CDP: `:9222/json/list` 200 with `Muse` tab `74D3612A…` (`https://muse.ai/`); no Gemini/ChatGPT tabs; no sweep posted (pass-22 refusal stands, no tabs touched).
+- Read-back: `routes.go:22-48` 14 GET + 9 POST intact; `App.tsx` theme switch (not a gate); 0 submodules; `.env` noted only.
+- Ladder: checks green → docs-only commit/push allowed. Left untouched: `M borg.db` (pre-existing live churn), ~79 untracked report files. Still blocked on Robert: Muse.ai paste-back/CDP approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.

@@ -370,3 +370,51 @@
 **Workspace state (no action taken):** `M borg.db` (same-size binary diff, 3555328 bytes, pre-existing — this pass's tests use scratch/in-memory DBs) left uncommitted; 79 untracked fleet/report `*.md` files left in place (not created this session, not ours to delete); `.env` noted only, never opened.
 
 **Standing (needs Robert):** Muse.ai paste-back or explicit CDP DOM approval; Gemini/ChatGPT debate route; `:5000` port ownership; `origin/main` merge direction. Ladder: checks green → this docs-only commit/push allowed.
+
+## 39. Cycle Entry 2026-12-21, /loop 29m pass 7 (shell DOWN — CDP + :5000 GETs verified, no code changed, no commit)
+
+**Verified live (web_fetch, no POSTs, no tabs touched):** CDP `:9222/json/list` 200 with `Muse` tab present (`74D3612A354D4A8FD9E3AC311F4C9DA7`, `https://muse.ai/`); ~30 targets, no Gemini/ChatGPT tabs; no sweep posted (pass-22 DOM-automation refusal stands, no new approval). Foreign `:5000` untouched: `skills` 200 `null` (fix not deployed), `/` 200 `bobmarks v1.7.7` (was v1.7.6 — sibling binary changed outside this repo, still foreign), `atlas/summary` 200 (17533/14). `research/status` timed out this pass (unknown; prior word `external`/627 stands as reported, not re-proven).
+
+**Verified by read-back:** `routes.go:22-48` 14 GET + 9 POST intact; both HUDs expose `normalizeNebula` + `runControlAction`; single-UI default holds (theme switch, not a gate); 0 submodules; `.env` noted only, never opened.
+
+**Ladder:** PowerShell sandbox `windows_elevated setup_required` → no build/test/git → no commit/push (this entry + MEMORY pass-7 uncommitted). No POSTs, no deploys, no tabs touched, no secrets handled. Blocked on Robert: shelled session, `:5000` ownership, Muse.ai paste-back or explicit CDP DOM approval, Gemini/ChatGPT route, `origin/main` merge.
+
+## 40. Cycle Entry 2026-12-21, /loop 29m pass 8 (shell DOWN — GET matrix + HUD parity + gap extraction, no code changed, no commit)
+
+**Verified live (web_fetch, foreign `:5000`, untouched — all 200, no POSTs):** `analytics/summary` (11447 total, 627 pending, 10820 done, 0 dups, 3984 catalog, atlas 17533/14); `analytics/nebula` (`{id,x,y,url,category,score}[]` shape, matches HUD `normalizeNebula` contract); `bookmarks?limit=2` (11447/5724); `analytics/categories` (incl `Unnamed:70` — refresh not run live, as expected with no POSTs). Pass-7 legs stand without redo: `skills null`, `/ bobmarks v1.7.7`, `atlas/summary` 17533/14, CDP `:9222` 200 with `Muse` tab `74D3612A…`.
+
+**Verified by read-back (no shell):** `App.tsx:7-26` user-chosen cyber/utility switch persisted to localStorage (not a Simple/Advanced gate — single-UI default holds); both HUDs `useState<'intel'|'ingest'|'catalog'|'terminal'|'activity'|'control'|'analytics'>` (utility `:209`, cyber `:270`); utility `controlBusy` + vacuum Working/disabled-while-busy state (`CleanUtilityHud.tsx:215,236,808-809`). Manifest 14 GET + 9 POST intact per pass-7 (not re-read this leg).
+
+**Gap extraction (Tier 1/2/3):** no new defects found — manifest intact, both-HUD parity holds, live GETs all 200. Tier-1 shelled work unchanged (build/test, scratch POSTs, Edge clicks both modes, `:5000` owner call). Tier-2 (queue drain + atlas regen + registry export + `landing/` CI) and Tier-3 (IDEAS + Phase 3/5 + self-healing/debates) unchanged. `ROADMAP.md`/`TODO.md` need no new entries this leg; `VISION.md` stable; `CHANGELOG.md` untouched (no version bump without a verified build).
+
+**Dual-agent QA:** no Muse.ai sweep posted and no Edge click-through driven — CDP DOM automation on the `Muse` tab was refused in pass 22 and no new approval exists, and shell-down blocks agent-browser. No user tabs touched. Gemini/ChatGPT debate: no such tabs in the CDP list, no route from this session — nothing fabricated.
+
+**Ladder:** no checks runnable → no commit/push (this entry + MEMORY pass-8 uncommitted). No POSTs, no deploys, no tabs touched, no secrets handled (`.env` noted only, never opened).
+
+## 41. Cycle Entry 2026-12-21, /loop 29m budget tick (no shell retry, read-only, no commit)
+
+**Clock/budget:** no wall-clock tool in this shell-down session, so no exact elapsed read; passes 7→8 delivered the full read-only matrix + parity + gap extraction, and this tick confirms nothing unlocked since — Tier-1 build/test/POSTs/Edge remain shelled-session work.
+
+**Verified live:** CDP `:9222/json/list` 200 cache-hit (same 22732 bytes as pass-7 — list unchanged, no new Gemini/ChatGPT tabs, no new approval signal). `:5001/api/research/status` actively refused — no shelled server came up, scratch roundtrips stay blocked. No POSTs fired, no tabs touched, pass-22 Muse.ai refusal still stands.
+
+**Ladder:** no checks runnable → no commit/push (this tick uncommitted). Still blocked on Robert: shelled session, `:5000` ownership, Muse.ai paste-back or CDP approval, Gemini/ChatGPT route, `origin/main` merge.
+
+## 42. Cycle Entry 2026-12-21, /loop Tier-1 dual-agent QA (remaining GETs + HUD wiring, no code changed, no commit)
+
+**Verified live (web_fetch, foreign `:5000`, untouched — all 200, no POSTs):** `live-feed` (pending rows incl `ffr-difficulty-model` PR), `system/logs` (kernel v1.2.0, 11447 nodes, 10820 done, 627 pending), `battle-cards` (3 cards 94.5/99.4/94.8 — first attempt timed out, retry 200), `analytics/timeline` (30 buckets, latest 2026-04-23:985), `analytics/tags` (`assimilated`/`auto-pulse` 2354), `analytics/graph` (`nodes`+`links`, CORE_INTEL root). With passes 7–8 this completes the full 14-GET display matrix at 200 this cycle run (`research/status` timed out once — prior word `external`/627 stands as reported; `download` + `/atlas.html` skipped on size).
+
+**Verified by read-back (both HUDs query all six):** utility `CleanUtilityHud.tsx:279-327` + cyber `CyberKineticHud.tsx:340-388` each carry `analytics/timeline`, `analytics/tags`, `system/logs`, `battle-cards`, `analytics/graph`, `live-feed` queries. Error/busy handling present in both: `actionError` + `describeActionError` + `controlBusy` (utility `:213-262`, cyber `:274-309`), `role="alert"` banners (utility `:480-481`, `:607-608`), vacuum Working/disabled-while-busy state.
+
+**Ladder:** no checks runnable (shell down) → no commit/push (this entry + MEMORY pass-9 uncommitted). No POSTs, no deploys, no tabs touched, `.env` noted only.
+
+## 43. Cycle Entry 2026-12-21, /loop 29m pass (shell UP — suite GREEN + CDP/:5000 re-verified, docs commit)
+
+**Verified (this pass, escalated shell):** `go build -buildvcs=false` OK; `go test -buildvcs=false -count=1 ./internal/...` GREEN (`api` 0.607s, `worker` 4.680s; database/models have no test files). No code changed, so no frontend rebuild (`dist/` still v1.2.0) and no scratch POST roundtrips (§37 roundtrips stand, workspace DBs untouched by tests).
+
+**Verified live (web_fetch, read-only, no POSTs, no tabs touched):** CDP `:9222/json/list` 200 with `Muse` tab present (`74D3612A354D4A8FD9E3AC311F4C9DA7`, `https://muse.ai/`); ~30 targets, no Gemini/ChatGPT tabs; no sweep posted (pass-22 DOM-automation refusal stands, no new approval). Foreign `:5000` untouched: `skills` 200 `null` (fix not deployed there), `research/status` 200 (`external`, 627 pending, 10820 done), `atlas/summary` 200 (17533/14), `analytics/summary` 200 (11447/627/10820/0/3984), `analytics/categories` 200 (incl `Unnamed:70` — refresh not run live), `analytics/nebula` 200 `{id,x,y,url,category,score}[]` shape, `/` 200 `bobmarks v1.7.7` placeholder.
+
+**Verified by read-back:** `routes.go:22-48` 14 GET + 9 POST intact; `App.tsx:7-26` user-chosen cyber/utility theme switch (not a Simple/Advanced gate — single-UI default holds); 0 submodules per `SUBMODULE_INVENTORY.md`; `.env` at root noted only, never opened.
+
+**Workspace state:** branch `p1-verify-v1.2.0`; `M HANDOFF.md/MEMORY.md` (this pass) + pre-existing `M borg.db` (live churn, left uncommitted); ~79 untracked fleet/report `*.md` left in place (not ours to delete). No POSTs, no deploys, no user tabs touched, no secrets handled.
+
+**Standing (needs Robert):** Muse.ai paste-back or explicit CDP DOM approval; Gemini/ChatGPT debate route; `:5000` port ownership; `origin/main` merge direction. Ladder: checks green → docs-only commit/push allowed.
