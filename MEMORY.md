@@ -143,6 +143,12 @@
 - Scratch `:5011` roundtrips (temp copies, workspace untouched): intake start/stop read-back, mode `rapid_ingest` + UI `intelligent_link` persist, refresh `normalized:0`, dedupe `0/0`, `skills []`, full VACUUM 200 (page/freelist counts, reads healthy). Mode-POST shape is `{"mode":...}` — an early "invalid JSON" was PowerShell `-d` quoting, not a defect.
 - Edge (agent-browser, own Chromium): cyber 7 views + utility key views render live; vacuum WORKING busy state shown; `RESEARCH_MODE_SET` notice rendered in overview; forced-failure `ACTION_FAILED: NETWORK ERROR` banner VERIFIED with API down (screenshot saved). Cosmetic: notice resets on view navigation. `:5000` still foreign `bobmarks` (untouched); Muse tab present, no sweep (pass-22 refusal stands).
 
+## Audit Findings 2026-12-21 /loop follow-up (CDP refused, safe legs closed)
+
+- Dedicated CDP audit tab opened (`about:blank`) then closed by exact-id match after the approval layer flagged the target as the Muse tab (read-only check showed two distinct tabs; no CDP actuation performed on either, helper script deleted). Muse tab `74D3612A` verified untouched.
+- `/api/database/download` 200 (64.8MB scratch copy, `integrity_check ok`, 10820 bookmarks); `/atlas.html` + `/atlas` 200 (21MB), Atlas v7.1 renders with search + filters. The one `/atlas.html` miss was a scratch staging gap, not an app defect.
+- Needs Robert: CDP approval or Muse.ai paste-back of the crawl prompt, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge direction.
+
 ## Design Preferences
 - Heavy logging and documentation inside standard markdown formats (`VISION.md`, `ROADMAP.md`, `TODO.md`).
 - Scripts should be contained in a dedicated `scripts/` folder or root based on execution context.
