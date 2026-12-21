@@ -18,8 +18,11 @@ Current Version: **v1.2.0**
 - [ ] Context re-injection hooks after compaction events to preserve high-signal architectural invariants.
 - [ ] Dynamic token budget allocation assigned per active tool.
 
-## Phase 4: VERIFICATION (Safety & Autonomy)
+## Phase 4: VERIFICATION (Safety & Autonomy) — pass 13 (2026-12-21): backend build+tests green, frontend rebuilt v1.2.0, `skills []` + intake/mode flags verified live on `:5001`, Edge audit (agent-browser) green for all views with zero console errors; live POST roundtrips + failure-banner probe remain blocked/open (see TODO).
+- [ ] Wire stub POST handlers to real behavior — IMPLEMENTED in working tree 2026-12-21 (UNVERIFIED): intent-flag start/stop with status read-back, real exact-URL dedupe, blank→Unnamed category normalization, HUD error/notice surfaces + dead-card wiring on both HUDs. Needs: shelled `go build` + `go test`, scratch-DB POST roundtrips, forced-failure banner probe, Edge click-through of both cards in both HUDs.
 - [x] Automated Go backend unit/integration test suite (`backend/internal/api/routes_test.go`) and SQLite `PRAGMA integrity_check` verification.
+- [x] Wire `POST /api/categories/refresh` into both HUDs and surface `GET /api/analytics/nebula` in both analytics views — IMPLEMENTED in working tree 2026-12-21 pass 10 (UNVERIFIED): refresh buttons + live nebula projection with tooltips/count/refresh in both HUDs. Still needs shelled build + Edge visual check.
+- [x] Wire control-view maintenance + research modes + catalog inspect — IMPLEMENTED in working tree 2026-12-21 pass 12 (UNVERIFIED): `POST /api/database/vacuum` + `POST /api/research/mode` (intent flag, status read-back) with regression tests; SYNC stays disabled-with-reason until Robert defines the remote mirror. Still needs shelled build + Edge clicks.
 - [ ] Closed-loop self-healing (`borg_selfhealing.py` -> Build -> Fail -> LLM Error Resolution -> Retry).
 - [ ] Multi-model cross-validation pipelines (`debates` table advocate/critic consensus scoring).
 

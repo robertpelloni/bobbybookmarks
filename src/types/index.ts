@@ -45,6 +45,8 @@ export interface WorkerStatus {
   running_count: number;
   done: number;
   failed: number;
+  intake_enabled?: boolean;
+  research_mode?: string;
 }
 
 export interface SkillExecution {

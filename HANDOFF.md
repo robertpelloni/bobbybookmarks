@@ -51,3 +51,134 @@
 * `catalog.db`: `3,984` MCP catalog entries
 * `borg.db`: `65` MCP servers, `548` sessions, `skill_executions` initialized
 * `metamcp.db` & `data/prompt_library.db`: intact
+
+---
+
+## 5. Cycle Entry 2026-12-21 (Muse Code — shell sandbox down, GET-only QA)
+
+**Working-tree changes (UNVERIFIED, uncommitted — `go test` blocked, no commit/push per ladder):**
+* `backend/internal/api/routes.go:getSkillExecutions` — nil slice now emits `[]` instead of `null` (live `GET /api/skills` returned `null` on empty table). Both HUDs already null-guard; contract hygiene only.
+* `TODO.md` — recorded skills fix + three new P1s below + full GET route matrix; `MEMORY.md` / `ROADMAP.md` (Phase 4) updated with the same deltas. `VISION.md` unchanged (stable); `CHANGELOG.md` untouched (no version bump without a verified build).
+
+**New defects for the next shelled session (read-back findings, no code changed):**
+* **P1 — four stub POSTs:** `research/start`, `research/stop`, `bookmarks/deduplicate`, `categories/refresh` return bare `{"status":"ok"}` (`routes.go:518-519,570-571`) while both HUDs present them as working controls. Fix the backing, don't remove the buttons.
+* **P1 — two dead ingest cards** (`IMPORT_DATA`, `RAW_STREAM`, pointer affordance, no `onClick`) mirrored in `CyberKineticHud.tsx:560-581` / `CleanUtilityHud.tsx:457-469`.
+* **P1 — zero mutation error surfaces:** no `error`/`onError`/`isError` strings under `src/`; every POST fails silently.
+
+**Live-verified this pass (all 200 on :5000):** analytics summary/timeline/categories/tags/graph/nebula, bookmarks pagination (11447 total), live-feed, system/logs, battle-cards, research/status (`worker_mode: external`, pending 627), atlas/summary (17533/14). `/atlas(.html)` >10MB fetch cap — presence only. POSTs + DB download untested.
+
+**Blocked:** shell sandbox down (no git/build/test/queue-drain); Edge CDP `:9222` reachable but lists no Muse.ai chat tab (Borg `:3200` + HyperNexus `:7779` only) — dual-agent sweep stays blocked. Next: shelled session runs `go test`, re-verifies `GET /api/skills → []`, wires the stub POSTs, and drives the Edge click-through.
+
+## 6. Cycle Entry 2026-12-21, pass 2 (P1 implementation — UNVERIFIED, uncommitted)
+
+**Backend (`routes.go`, read-back verified only):** `research/start|stop` persist `intake_enabled` in a lazily-created `worker_control` table (BorgDB-first, mirroring skill-telemetry targeting) with an in-code comment scoping supervision as external; `research/status` reads the flag back (`intake_enabled` field; borg branch reports `running=1` when set; missing table → `false`, so existing tests/UX unchanged by default). `deduplicateBookmarks` performs a real exact-URL sweep (keeps lowest id among enriched rows else lowest id, never touches NULL/empty URLs, returns `{duplicate_urls, removed}`). `refreshCategories` normalizes blank categories to `'Unnamed'` (returns `{normalized}`). No POST was fired against the live DB; live GETs after the edit confirm the running (old-binary) server is untouched (11447 nodes, pending 627, no new fields yet — expected until rebuild).
+
+**Frontend (both HUDs, read-back verified only):** shared `actionError`/`actionNotice` state, `describeActionError` (server body → HTTP code → message), `runControlAction` on all three control buttons (invalidates `workerStatus`/`stats`), `onError` + error-clearing `onSuccess` on `assimilateMutation`, `role="alert"` banners in overview + terminal blocks, zero fire-and-forget POSTs remaining. `IMPORT_DATA` card focuses `#assimilation-terminal` (id added to both textareas); stream card navigates to the real `activity` view; tooltips added. No cursor-pointer-without-handler remains on the ingest cards.
+
+**Still needs a shelled session:** `go build`, `go test` (incl. existing `TestRecordSkillExecution` + live-DB integration GETs), scratch-DB POST roundtrips for all four handlers, forced-failure banner probe in both HUDs, Edge click-through of both cards in both modes — then commit/push per the ladder. No commit this cycle (checks cannot pass without a shell).
+
+## 7. Cycle Entry 2026-12-21, pass 3 (regression tests + QA bookkeeping)
+
+**Added (UNVERIFIED — `go test` still blocked):** `TestControlAndHygieneEndpoints` (`routes_test.go`) covers the intake-enabled roundtrip (absent table → disabled; start → enabled+running; stop → disabled), blank-category normalization (exactly 2 rows, non-blank untouched), and exact-URL dedupe keep-rules (enriched row survives, NULL/empty URLs survive, exact `{duplicate_urls:1, removed:2}`); `TestControlEndpointsNeedDB` pins the 500 + non-empty `error` shape all four POSTs must return without a DB — the contract the HUD `role="alert"` banners render. Both use in-memory SQLite and save/restore the `database.*` globals; no live DB is touched. HUD card/banner wiring has no JS runner to target (`package.json` carries no test script), so it is covered by the exact 4-step Edge checklist now in `TODO.md`, not by automation.
+
+**Dual-agent QA:** CDP `:9222/json/list` re-check was refused by the headless approval policy this cycle (an identical fetch succeeded earlier); last verified state stands — reachable, Borg `:3200` + HyperNexus `:7779` tabs, **no Muse.ai chat tab**, so the Muse.ai internal-browser sweep remains blocked and nothing was fabricated for it. No POSTs were fired at the live server; no user tabs were touched.
+
+## 8. Cycle Entry 2026-12-21, pass 4 (shell re-probe — still down)
+
+**Probe result:** single `echo` probe via the shell tool failed identically (`windows_elevated setup_required: sandbox users are not ready`). No build, no `go test`, no scratch-DB POST roundtrips, no Edge automation, and no `git` commit/push are possible from this session. All P1 fixes + regression tests remain read-back-verified only, uncommitted in the working tree. Nothing was retried in a loop; no output was fabricated. The shelled session that owns the finish line is unchanged: `go build`, `go test`, scratch-DB POST roundtrips, the 4-step Edge checklist in `TODO.md`, then commit/push per the ladder.
+
+## 9. Cycle Entry 2026-12-21, pass 5 (workflow fallback — direct read-back + live GETs)
+
+**Workflow:** Portfolio Discovery Sweep launched then completed partial with zero evidence — all 5 child results runtime errors (sandbox unavailable). No tiers/gaps/sanitization/QA manifest synthesized. Fell back to direct session tools per standing rules.
+
+**Read-back verified (no shell):** `routes.go` intake flag (`ensureWorkerControl`/`getIntakeEnabled`/`setIntakeEnabled`, `startWorker`/`stopWorker` 500+error shape), `refreshCategories` blank-to-Unnamed, `deduplicateBookmarks` enriched-first keep with NULL/empty sparing, `getSkillExecutions` nil-to-`[]`; both HUDs carry `actionError`/`runControlAction`/`assimilation-terminal` wiring; `routes_test.go` holds `TestControlAndHygieneEndpoints` + `TestControlEndpointsNeedDB`. All UNVERIFIED until shelled `go test`.
+
+**Live-verified:** `GET /api/research/status` 200 (`running:false`, `pending:627`, `worker_mode:external`, no `intake_enabled` — old binary still serving); `GET /api/skills` 200 `null` (fix not yet deployed); `GET /api/atlas/summary` 200 (17533 entries / 14 layers).
+
+**Dual-agent QA:** Edge CDP `:9222/json/list` now lists a `Chat — Bobbi` tab at `https://muse.ai/` — prior no-tab claim is stale. No user tabs touched; no Muse.ai internal-browser sweep posted this cycle (needs an interactive Edge session, still blocked by no-shell). No POSTs fired at live DB.
+
+**Secrets hygiene:** `.env` exists at repo root — location noted only, never opened or copied. No keys in `*.md`/`*.txt`/`*.json` hits beyond generic words. Vault remains source of truth.
+
+**Ladder:** checks cannot pass without a shell, so no commit/push this cycle. Next shelled session owns: `go build`, `go test`, scratch-DB POST roundtrips, 4-step Edge checklist, then commit/push.
+
+## 10. Cycle Entry 2026-12-21, pass 6 (Tier synthesis + QA manifest — shell-free)
+
+**Tiers:** Tier 1 — land P1 working-tree fixes (`skills []`, intake flag, dedupe, refresh, HUD banners/cards, 2 new regression tests) via shelled build/test/POST roundtrips + Edge clicks. Tier 2 — queue drain + `atlas.html` regen, public registry export, native intake follow-up, landing CI repair (workflow refs `landing/**` but `landing/` absent). Tier 3 — IDEAS swarm/graph/Wasm/MCP-proxy/local-LLM, skill retirement/DSPy, context manager, self-healing.
+
+**ROADMAP/TODO gaps:** Phase 4 still open except tests; `GET /skills null` fixed in tree not deployed; 4 stub POSTs now backed in tree not live; `landing/` missing breaks Pages deploys; `package.json` has no test script so HUD wiring stays Edge-only; automation covers summary/categories/tags/graph/bookmarks/live-feed/skills but not timeline/logs/battle-cards/nebula/atlas-summary/research-status.
+
+**QA manifest (verified surfaces):** backend 14 GET + 5 POST + `/atlas`, `/atlas.html`, dist SPA + fallback 404 for `/api/*`; frontend 7 views (`intel|ingest|catalog|terminal|activity|control|analytics`) x2 HUDs + mode switch + Atlas link + DB download. Live 200s: `research/status`, `skills=null`, `atlas/summary` (17533/14). CDP lists `Chat — Bobbi` (`muse.ai`); no sweep posted, no tabs touched, no POSTs fired.
+
+## 11. Cycle Entry 2026-12-21, pass 7 (full GET crawl — claims discipline)
+
+**Verified (live GETs this pass, no POSTs):** `analytics/summary` (11447 total, 627 pending, 10820 done), `timeline`, `categories`, `tags`, `graph` (200, truncated), `nebula` (200, truncated), `live-feed` (200, truncated), `system/logs` (kernel v1.2.0, 11447 nodes), `battle-cards` (3 cards), `bookmarks?limit=2` (11447/5724), `research/status` (`external`, 627 pending), `skills` (`null` — old binary), `atlas/summary` (17533/14). On-disk: `dist/index.html` is HUD v1.2.0, `src/main.tsx` + `App.tsx` + both HUDs present, `build-render.js` present. CDP `:9222/json/list` still lists `Chat — Bobbi` (`muse.ai`).
+
+**Reported (prior word, not re-proven live):** P1 fixes + regression tests in tree; queue counts; worker supervision as external.
+
+**Unknown (not attempted per no-shell/no-POST/no-touch rules):** `/atlas` + `/atlas.html` full bytes (both exceed 10MB cap — presence only), `/api/database/download` (large, skipped), all 5 POSTs, Muse.ai internal-browser sweep, Edge click-through of 7 views x2 HUDs.
+
+**New defect P1:** live `GET /` returns `bobmarks v1.7.6` placeholder, not on-disk HUD v1.2.0 — static-root/binary-cwd mismatch. Next shelled session checks `ResolveRootPath(dist)` + running binary cwd + rebuild/restart, then re-GETs `/` expecting `BOBBYINTEL // UNIFIED KINETIC HUD v1.2.0`.
+
+## 12. Cycle Entry 2026-12-21, pass 8 (read-only verification, shell still down)
+
+**Verified by read-back (no shell, no writes to code):** `getSkillExecutions` nil→`[]` fix present in tree (`routes.go:716-718`); intake-flag plumbing (`ensureWorkerControl`/`getIntakeEnabled`/`setIntakeEnabled`, `startWorker`/`stopWorker` 500+error shape, status read-back `intake_enabled`) present; `refreshCategories` blank→Unnamed + `deduplicateBookmarks` enriched-first keep with NULL/empty sparing present; both HUDs carry `runControlAction` + `assimilation-terminal` ids (`CleanUtilityHud.tsx:209,531`, `CyberKineticHud.tsx:270,633`); `routes_test.go` holds `TestControlAndHygieneEndpoints` + `TestControlEndpointsNeedDB` + live-DB integration test. All UNVERIFIED until shelled `go test`.
+
+**Live-verified (GET-only):** `research/status` 200 (external, pending 627, NO `intake_enabled` — old binary still serving, as expected); `skills` → `null` (fix not yet deployed); `atlas/summary` 17533/14; `analytics/summary` 11447 total / 627 pending / 10820 done / 0 dups / 3984 catalog entries.
+
+**Dual-agent QA:** Edge CDP `:9222/json/list` CONFIRMS a `Chat — Bobbi` tab (`https://muse.ai/`, id `74D3612A…`) — the "no Muse.ai tab" claim from earlier passes is stale. No sweep posted (no shell to drive CDP WebSocket actuation; no user tabs touched; no POSTs fired). Multi-model debate (Gemini/ChatGPT) not obtained — no route to them from this session; consensus leg stays blocked, nothing fabricated.
+
+**Tiers (single-repo scope — 0 submodules, no staging repos):** Tier 1 — land P1 tree via shelled build/test/POST roundtrips + Edge clicks, plus the `/`-placeholder static-root mismatch (newest P1). Tier 2 — queue drain + `atlas.html` regen, public registry export, native intake follow-up, `landing/`-absent Pages CI repair. Tier 3 — IDEAS items, skill retirement/DSPy, context manager, self-healing loop.
+
+**Secrets:** `.env` at root noted, never opened. No keys in docs.
+
+**Ladder:** no shell → no checks → no commit/push. Next shelled session owns: `go build`, `go -C backend test -buildvcs=false ./internal/...`, scratch-DB POST roundtrips, 4-step Edge checklist in `TODO.md`, static-root check, then commit/push.
+
+## 13. Cycle Entry 2026-12-21, pass 9 (parity-first audit + doc sync — file-only, shell still down)
+
+**Route manifest (from `RegisterRoutes`, `routes.go:16-40`):** 14 GET (`analytics/timeline|categories|tags|graph|nebula|summary`, `live-feed`, `system/logs`, `battle-cards`, `bookmarks`, `research/status`, `database/download`, `skills`, `atlas/summary`) + 7 POST (`bookmarks`, `import`, `categories/refresh`, `bookmarks/deduplicate`, `research/start|stop`, `skills`) + static `/atlas.html`, `/atlas`, dist SPA.
+
+**HUD coverage (both HUDs identical data layer, 7 views each:** `intel|ingest|catalog|terminal|activity|control|analytics` + mode switch + Atlas link + DB download via `window.location.href`): all 12 display GETs queried, `assimilateMutation` → `POST /api/bookmarks` with pending/disabled state, 3 control POSTs via `runControlAction`, banners + tooltips present, zero dead `onClick`s, zero TODO/FIXME/stub markers under `src/`. Single-UI default holds (mode switch is user-chosen theme, not a Simple/Advanced gate).
+
+**New gaps (logged to `TODO.md` + `ROADMAP.md` Phase 4, no code changed):**
+- P1: `POST /api/categories/refresh` has backend but NO HUD button in either HUD.
+- P1: `GET /api/analytics/nebula` (3,942 pts) not queried by either HUD — backend capability with no surface.
+- Note only: `POST /api/import` alias unused by HUDs (they use `/api/bookmarks`); harmless.
+
+**Tier 1 triage (P1 order for the shelled session):** (1) build+test the tree, (2) POST roundtrips incl. new refresh-button wiring + nebula surfacing, (3) 4-step Edge checklist in both modes, (4) `/`-placeholder static-root mismatch, then commit/push.
+
+## 14. Cycle Entry 2026-12-21, pass 10 (Tier-1 parity gaps implemented — file-only, UNVERIFIED)
+
+**Implemented in working tree (no shell: no `tsc`/`vite`/`go` check ran):**
+- Both HUDs: `NORMALIZE_CATEGORIES` / `Normalize Categories` button → `POST /api/categories/refresh` via `runControlAction` (banner + tooltip included). `runControlAction` now invalidates `analytics/categories` + `bookmarks` in addition to `workerStatus`/`stats`, so control writes are read back.
+- Both HUDs: `GET /api/analytics/nebula` queried (`analytics/nebula`, 60s refetch) and rendered through a shared `normalizeNebula` min-max helper (zero-span + empty guarded, capped at 1000 pts): real positioned dots with url/category/score tooltips, live mapped-count, empty-state copy, and a working refresh control. Deleted: cyber's random-dot animation + dead `OPEN_PROJECTION` button (verified no `onClick`), utility's static "Available in Full View" placeholder.
+- Read-back verified: `categories/refresh` + `analytics/nebula` + `normalizeNebula` references present in both HUDs at the expected sites; no other `src/` file touches these paths.
+
+**Live-verified (GET-only):** `/api/analytics/nebula` returns 200 with a real `{id,x,y,url,category,score}[]` array — exactly the shape the new HUD code consumes.
+
+**Claim status:** implementation is read-back + contract-shape verified; visual/render correctness and TS compile are UNVERIFIED (need shelled `npm run build` + Edge click-through in both modes). No commit/push per ladder. `TODO.md`/`ROADMAP.md` items checked as implemented-in-tree.
+
+## 15. Cycle Entry 2026-12-21, pass 11 (static-root diagnosis + compile-risk narrowing — file-only)
+
+**`/`-placeholder diagnosis (read-back):** tree code serves `/` from `ResolveRootPath("dist")` (`backend/cmd/api/main.go:31-40`); on-disk `dist/index.html` is the correct v1.2.0 HUD (`BOBBYINTEL // UNIFIED KINETIC HUD v1.2.0`); the strings `bobmarks` / `v1.7.6` occur NOWHERE in `backend/`, `src/`, `dist/index.html`, or the build/start scripts. Conclusion: the live `:5000` placeholder cannot come from a binary built from this tree — most likely a stale pre-v1.2.0 binary (e.g. old `backend\bobby-api.exe` launched by `start.bat`) or another process holding `:5000`. Shelled fix: identify the port owner, stop the stale process, rebuild from tree, restart, re-GET `/` expecting the v1.2.0 title. `ResolveRootPath` itself resolves `dist/` correctly from repo root or `backend/` CWDs, so no code change is indicated.
+
+**Pass-10 compile-risk narrowing (read-back):** `TagIcon` import confirmed in Cyber (`src/CyberKineticHud.tsx:5`); `motion` still used in both HUDs after the edits; exactly one `normalizeNebula` definition per file; edited button + card regions re-read and well-formed (balanced JSX, handlers in component scope, `queryClient` in scope). `tsc`/`vite` build and Edge visual check remain UNVERIFIED — still owned by the shelled session.
+
+## 16. Cycle Entry 2026-12-21, pass 12 (control-view dead controls eliminated — file-only, UNVERIFIED)
+
+**Correction:** pass 9's "zero dead `onClick`s" claim was wrong — it missed the two `control` views and the catalog cards. This pass audited them and found EIGHT dead controls: INITIATE/SYNC_NOW/PURGE + 3 static mode toggles (cyber), Run/Sync/Flush + 3 static mode toggles (utility), and the click-less ArrowRight button on every catalog card (both HUDs).
+
+**Backend (new, UNVERIFIED):** `POST /api/database/vacuum` (real `VACUUM` on the bookmarks store, reports page/freelist before/after) and `POST /api/research/mode` (allowlisted `deep_scan|rapid_ingest|intelligent_link` intent flag in `worker_control`, read back as `research_mode` in `GET /api/research/status` — same precedent as the intake flag; worker branching stays external). Regression: `TestMaintenanceAndModeEndpoints` (mode default/roundtrip/400s, vacuum shape) + `TestControlEndpointsNeedDB` extended to all 6 control POSTs (mode case sends a valid body). SYNC deliberately NOT backed: no remote mirror exists anywhere in the tree — left as disabled-with-reason in both HUDs; needs Robert's call (define the mirror or authorize removal).
+
+**HUDs (both, UNVERIFIED):** INITIATE/Run → vacuum POST; PURGE/Flush → full live-view refetch; mode cards → persisted selection driven by `workerStatus.research_mode` (new optional fields on `WorkerStatus`); SYNC → `disabled` + "No remote mirror configured" tooltip; catalog arrows → inspect-in-Intel jump (`setSearchTerm(bm.url)` + `setView('intel')`). Sweep confirms zero handler-less `<button>`s remain in `src/`.
+
+**Claim status:** read-back verified only. Shelled session owns: `go build/test`, `npm run build`, scratch-DB POST roundtrips (vacuum/mode/refresh/dedupe/start/stop), Edge clicks of every newly wired control in both modes, stale `:5000` owner resolution, then commit/push.
+
+## 17. Cycle Entry 2026-12-21, pass 13 (first green build+test+Edge — branch commit, POSTs blocked)
+
+**Verified (this session, shell UP via escalated policy):** `go build` OK; `go -C backend test -buildvcs=false ./internal/...` OK (api + worker); `npm ci` repaired corrupt vite install + `node build-render.js` OK (dist v1.2.0 rebuilt). Fresh binary on `:5001`: `research/status` 200 with `intake_enabled:false` + `research_mode:deep_scan`; `GET /api/skills` → `[]`. agent-browser audit: cyber + utility all 7 views, zero console/page errors, IMPORT_DATA/RAW_STREAM/catalog-inspect all fire, maintenance + mode + disabled-SYNC present. Screenshots in `~/.agent-browser/tmp/screenshots/`.
+
+**Root causes nailed:** `:5000` anomalies = sibling `bobmarks` binary (PID 61664), untouched. `/`-placeholder = same foreign binary. Corrupt vite chunk fixed by `npm ci` (no lock change — package-lock content-identical).
+
+**Blocked on Robert:** (1) live mutating POST roundtrips denied by approval gate; (2) forced-failure banner probe inconclusive (stale-ref artifact suspected) — retry server-UP start→stop; (3) `:5000` port ownership (bobmarks vs bobbybookmarks); (4) `main` regressed to v1.1.0/React 18 — merge needs review, P1 committed on v1.2.0 branch instead.
+
+**Ladder:** checks green → commit + push P1 branch (no `main` contact). DB deletions restored (`catalog.db`, `tormentnexus.db`); `borg.db` live churn + prior-leg files left uncommitted and named in TODO.

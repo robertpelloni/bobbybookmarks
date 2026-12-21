@@ -33,8 +33,11 @@ func RegisterRoutes(app *fiber.App) {
 	api.Post("/bookmarks/deduplicate", deduplicateBookmarks)
 	api.Post("/research/start", startWorker)
 	api.Post("/research/stop", stopWorker)
+	api.Post("/research/mode", setResearchMode)
 	api.Get("/database/download", downloadDatabase)
+	api.Post("/database/vacuum", vacuumDatabase)
 	api.Get("/skills", getSkillExecutions)
+	api.Post("/skills", recordSkillExecution)
 	api.Get("/atlas/summary", getAtlasSummary)
 }
 
@@ -44,7 +47,8 @@ func deriveTitleFromURL(rawURL string, shortDesc string) string {
 		path := strings.Trim(parsed.Path, "/")
 		if path != "" {
 			parts := strings.Split(path, "/")
-			if len(parts) >= 2 && strings.Contains(parsed.Host, "github.com") {
+			host := strings.ToLower(parsed.Hostname())
+			if len(parts) >= 2 && (host == "github.com" || strings.HasSuffix(host, ".github.com")) {
 				return parts[0] + "/" + parts[1]
 			}
 			return parts[len(parts)-1]
@@ -350,7 +354,7 @@ func getAnalyticsNebula(c *fiber.Ctx) error {
 			return c.JSON(points)
 		}
 	}
-	return c.JSON([]fiber.Map{})
+	return c.JSON([]NebulaPoint{})
 }
 
 func getLiveFeed(c *fiber.Ctx) error {
@@ -488,6 +492,7 @@ func getBookmarks(c *fiber.Ctx) error {
 
 func getResearchStatus(c *fiber.Ctx) error {
 	var total, pending, running, done, failed int
+	enabled := getIntakeEnabled()
 	_ = database.DB.Get(&total, "SELECT COUNT(*) FROM bookmarks")
 	if database.IsBorgSchema {
 		_ = database.DB.Get(&done, "SELECT COUNT(*) FROM bookmarks WHERE research_level IN ('borg', 'deep', 'done')")
@@ -495,6 +500,9 @@ func getResearchStatus(c *fiber.Ctx) error {
 		pending = total - done - failed
 		if pending < 0 {
 			pending = 0
+		}
+		if enabled {
+			running = 1
 		}
 	} else {
 		_ = database.DB.Get(&pending, "SELECT COUNT(*) FROM bookmarks WHERE research_status = 'pending'")
@@ -504,19 +512,155 @@ func getResearchStatus(c *fiber.Ctx) error {
 	}
 
 	return c.JSON(fiber.Map{
-		"running":       running > 0,
-		"worker_mode":   "external",
-		"pending":       pending,
-		"running_count": running,
-		"done":          done,
-		"failed":        failed,
+		"running":        running > 0,
+		"worker_mode":    "external",
+		"pending":        pending,
+		"running_count":  running,
+		"done":           done,
+		"failed":         failed,
+		"intake_enabled": enabled,
+		"research_mode":  getResearchMode(),
 	})
 }
 
-func startWorker(c *fiber.Ctx) error { return c.JSON(fiber.Map{"status": "ok"}) }
-func stopWorker(c *fiber.Ctx) error  { return c.JSON(fiber.Map{"status": "ok"}) }
+// Worker-control flag (operator intent).
+//
+// The API server does not supervise worker processes: enrichment is owned by
+// the external Python worker (or the standalone native worker binary, which
+// is package main and cannot be imported here). So start/stop persist an
+// `intake_enabled` intent flag (BorgDB-first, like skill telemetry) that
+// GET /api/research/status reads back. The write is always read back; process
+// supervision remains external until a supervised worker lands (see TODO).
+func ensureWorkerControl() error {
+	targetDB := database.BorgDB
+	if targetDB == nil {
+		targetDB = database.DB
+	}
+	if targetDB == nil {
+		return fmt.Errorf("database not initialized")
+	}
+	_, err := targetDB.Exec(`CREATE TABLE IF NOT EXISTS worker_control (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)`)
+	return err
+}
+
+func getIntakeEnabled() bool {
+	targetDB := database.BorgDB
+	if targetDB == nil {
+		targetDB = database.DB
+	}
+	if targetDB == nil {
+		return false
+	}
+	var v string
+	if err := targetDB.Get(&v, "SELECT value FROM worker_control WHERE key = 'intake_enabled' LIMIT 1"); err != nil {
+		return false
+	}
+	return v == "1"
+}
+
+func setIntakeEnabled(on bool) error {
+	if err := ensureWorkerControl(); err != nil {
+		return err
+	}
+	targetDB := database.BorgDB
+	if targetDB == nil {
+		targetDB = database.DB
+	}
+	v := "0"
+	if on {
+		v = "1"
+	}
+	_, err := targetDB.Exec(`INSERT INTO worker_control(key, value, updated_at) VALUES ('intake_enabled', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP`, v)
+	return err
+}
+
+func startWorker(c *fiber.Ctx) error {
+	if err := setIntakeEnabled(true); err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+	return c.JSON(fiber.Map{"status": "ok", "intake_enabled": true})
+}
+
+func stopWorker(c *fiber.Ctx) error {
+	if err := setIntakeEnabled(false); err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+	return c.JSON(fiber.Map{"status": "ok", "intake_enabled": false})
+}
+
+// Research modes are operator intent, like the intake flag above: the API
+// server persists the selected mode in `worker_control` and reports it back
+// via GET /api/research/status. Branching worker behavior on the mode is
+// external work until a supervised worker lands (see TODO).
+var validResearchModes = map[string]bool{"deep_scan": true, "rapid_ingest": true, "intelligent_link": true}
+
+func getResearchMode() string {
+	targetDB := database.BorgDB
+	if targetDB == nil {
+		targetDB = database.DB
+	}
+	if targetDB == nil {
+		return "deep_scan"
+	}
+	var v string
+	if err := targetDB.Get(&v, "SELECT value FROM worker_control WHERE key = 'research_mode' LIMIT 1"); err != nil {
+		return "deep_scan"
+	}
+	if !validResearchModes[v] {
+		return "deep_scan"
+	}
+	return v
+}
+
+func setResearchMode(c *fiber.Ctx) error {
+	type payload struct {
+		Mode string `json:"mode"`
+	}
+	var body payload
+	if err := c.BodyParser(&body); err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "invalid JSON payload"})
+	}
+	mode := strings.TrimSpace(body.Mode)
+	if !validResearchModes[mode] {
+		return c.Status(400).JSON(fiber.Map{"error": "mode must be one of deep_scan, rapid_ingest, intelligent_link"})
+	}
+	if err := ensureWorkerControl(); err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+	targetDB := database.BorgDB
+	if targetDB == nil {
+		targetDB = database.DB
+	}
+	if _, err := targetDB.Exec(`INSERT INTO worker_control(key, value, updated_at) VALUES ('research_mode', ?, CURRENT_TIMESTAMP) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP`, mode); err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+	return c.JSON(fiber.Map{"status": "ok", "research_mode": mode})
+}
+
+// vacuumDatabase rebuilds the main bookmarks store in place (VACUUM compacts
+// freelist pages) and reports page counts before/after so the HUD can show
+// what the sweep reclaimed.
+func vacuumDatabase(c *fiber.Ctx) error {
+	if database.DB == nil {
+		return c.Status(500).JSON(fiber.Map{"error": "database not initialized"})
+	}
+	var before, freeBefore int
+	_ = database.DB.Get(&before, "PRAGMA page_count")
+	_ = database.DB.Get(&freeBefore, "PRAGMA freelist_count")
+	if _, err := database.DB.Exec("VACUUM"); err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+	var after, freeAfter int
+	_ = database.DB.Get(&after, "PRAGMA page_count")
+	_ = database.DB.Get(&freeAfter, "PRAGMA freelist_count")
+	return c.JSON(fiber.Map{"status": "ok", "page_count_before": before, "page_count_after": after, "freelist_before": freeBefore, "freelist_after": freeAfter})
+}
 
 var urlRegex = regexp.MustCompile(`https?://[^\s<>"'` + "`" + `\)]+`)
+
+func cleanImportedURL(u string) string {
+	return strings.TrimRight(u, ".,;:!?])}>")
+}
 
 func importBookmarks(c *fiber.Ctx) error {
 	type payload struct {
@@ -532,7 +676,7 @@ func importBookmarks(c *fiber.Ctx) error {
 	matches := urlRegex.FindAllString(raw, -1)
 	inserted := 0
 	for _, u := range matches {
-		u = strings.TrimRight(u, ".,;:")
+		u = cleanImportedURL(u)
 		if database.IsBorgSchema {
 			res, err := database.DB.Exec("INSERT OR IGNORE INTO bookmarks (url, research_level) VALUES (?, 'heuristic')", u)
 			if err == nil {
@@ -553,7 +697,7 @@ func importBookmarks(c *fiber.Ctx) error {
 		queuePath := database.ResolveRootPath("incoming_resources.txt")
 		if f, err := os.OpenFile(queuePath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644); err == nil {
 			for _, u := range matches {
-				_, _ = f.WriteString(strings.TrimRight(u, ".,;:") + "\n")
+				_, _ = f.WriteString(cleanImportedURL(u) + "\n")
 			}
 			_ = f.Close()
 		}
@@ -561,8 +705,58 @@ func importBookmarks(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"status": "ok", "matched": len(matches), "inserted": inserted})
 }
 
-func refreshCategories(c *fiber.Ctx) error    { return c.JSON(fiber.Map{"status": "ok"}) }
-func deduplicateBookmarks(c *fiber.Ctx) error { return c.JSON(fiber.Map{"status": "ok"}) }
+// refreshCategories normalizes blank categories to 'Unnamed' so stored rows
+// match the bucket that analytics already displays. It only touches rows with
+// a NULL/blank category and reports how many it normalized.
+func refreshCategories(c *fiber.Ctx) error {
+	if database.DB == nil {
+		return c.Status(500).JSON(fiber.Map{"error": "database not initialized"})
+	}
+	res, err := database.DB.Exec("UPDATE bookmarks SET category = 'Unnamed' WHERE category IS NULL OR TRIM(category) = ''")
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+	normalized := 0
+	if n, err := res.RowsAffected(); err == nil {
+		normalized = int(n)
+	}
+	return c.JSON(fiber.Map{"status": "ok", "normalized": normalized})
+}
+
+// deduplicateBookmarks removes exact-URL duplicates, keeping one row per URL:
+// the lowest id among enriched rows (borg/deep/done), else the lowest id.
+// Rows with NULL/empty URLs are never touched. Reports what it found/removed.
+func deduplicateBookmarks(c *fiber.Ctx) error {
+	if database.DB == nil {
+		return c.Status(500).JSON(fiber.Map{"error": "database not initialized"})
+	}
+	var urls []string
+	if err := database.DB.Select(&urls, "SELECT url FROM bookmarks WHERE url IS NOT NULL AND url <> '' GROUP BY url HAVING COUNT(*) > 1"); err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+	orderBy := "id ASC"
+	if database.IsBorgSchema {
+		orderBy = "CASE WHEN research_level IN ('borg','deep','done') THEN 0 ELSE 1 END, id ASC"
+	}
+	removed := 0
+	for _, u := range urls {
+		var ids []int
+		if err := database.DB.Select(&ids, "SELECT id FROM bookmarks WHERE url = ? ORDER BY "+orderBy, u); err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+		}
+		if len(ids) < 2 {
+			continue
+		}
+		res, err := database.DB.Exec("DELETE FROM bookmarks WHERE url = ? AND id <> ?", u, ids[0])
+		if err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+		}
+		if n, err := res.RowsAffected(); err == nil {
+			removed += int(n)
+		}
+	}
+	return c.JSON(fiber.Map{"status": "ok", "duplicate_urls": len(urls), "removed": removed})
+}
 
 func downloadDatabase(c *fiber.Ctx) error {
 	dbPath := database.BookmarksDBPath
@@ -590,7 +784,85 @@ func getSkillExecutions(c *fiber.Ctx) error {
 	if err := targetDB.Select(&skills, "SELECT id, skill_name, strategy, execution_count, success_count, win_rate, status FROM skill_executions ORDER BY win_rate DESC, execution_count DESC LIMIT 100"); err != nil {
 		return c.JSON([]models.SkillExecution{})
 	}
+	if skills == nil {
+		return c.JSON([]models.SkillExecution{})
+	}
 	return c.JSON(skills)
+}
+
+// recordSkillExecution is the production write path for Phase 2 skill
+// telemetry: each POST records one execution outcome for a
+// (skill_name, strategy) pair, bumping execution_count / success_count and
+// recomputing win_rate so the HUD Terminal tab shows live win-rates.
+func recordSkillExecution(c *fiber.Ctx) error {
+	type payload struct {
+		SkillName string `json:"skill_name"`
+		Strategy  string `json:"strategy"`
+		Success   bool   `json:"success"`
+		Status    string `json:"status"`
+	}
+	var body payload
+	if err := c.BodyParser(&body); err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "invalid JSON payload"})
+	}
+	body.SkillName = strings.TrimSpace(body.SkillName)
+	body.Strategy = strings.TrimSpace(body.Strategy)
+	if body.SkillName == "" || body.Strategy == "" {
+		return c.Status(400).JSON(fiber.Map{"error": "skill_name and strategy are required"})
+	}
+	status := strings.TrimSpace(body.Status)
+	if status == "" {
+		status = "active"
+	}
+	targetDB := database.BorgDB
+	if targetDB == nil {
+		targetDB = database.DB
+	}
+	if targetDB == nil {
+		return c.Status(500).JSON(fiber.Map{"error": "database not initialized"})
+	}
+
+	skill := models.SkillExecution{
+		SkillName: body.SkillName,
+		Strategy:  body.Strategy,
+		Status:    status,
+	}
+	err := targetDB.Get(&skill, "SELECT id, skill_name, strategy, execution_count, success_count, win_rate, status FROM skill_executions WHERE skill_name = ? AND strategy = ? LIMIT 1", body.SkillName, body.Strategy)
+	if err != nil {
+		// No existing row (or unreadable table): insert a fresh counter row.
+		skill.ExecutionCount = 1
+		if body.Success {
+			skill.SuccessCount = 1
+			skill.WinRate = 1.0
+		}
+		res, err := targetDB.Exec("INSERT INTO skill_executions (skill_name, strategy, execution_count, success_count, win_rate, status) VALUES (?, ?, ?, ?, ?, ?)",
+			skill.SkillName, skill.Strategy, skill.ExecutionCount, skill.SuccessCount, skill.WinRate, skill.Status)
+		if err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+		}
+		if id, err := res.LastInsertId(); err == nil {
+			skill.ID = int(id)
+		}
+		return c.JSON(skill)
+	}
+
+	skill.ExecutionCount++
+	if body.Success {
+		skill.SuccessCount++
+	}
+	if skill.ExecutionCount > 0 {
+		skill.WinRate = float64(skill.SuccessCount) / float64(skill.ExecutionCount)
+	}
+	// Only overwrite status when the caller explicitly provides one, so plain
+	// telemetry posts don't resurrect retired skills back to "active".
+	if strings.TrimSpace(body.Status) != "" {
+		skill.Status = status
+	}
+	if _, err := targetDB.Exec("UPDATE skill_executions SET execution_count = ?, success_count = ?, win_rate = ?, status = ? WHERE id = ?",
+		skill.ExecutionCount, skill.SuccessCount, skill.WinRate, skill.Status, skill.ID); err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+	return c.JSON(skill)
 }
 
 func getAtlasSummary(c *fiber.Ctx) error {

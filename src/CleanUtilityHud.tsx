@@ -187,11 +187,82 @@ const ForceGraph = ({ nodes = [], links = [] }: { nodes: any[], links: any[] }) 
   );
 };
 
+const normalizeNebula = (pts: any[]) => {
+  if (!pts || pts.length === 0) return [];
+  const xs = pts.map((p) => Number(p.x) || 0);
+  const ys = pts.map((p) => Number(p.y) || 0);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const spanX = Math.max(...xs) - minX || 1;
+  const spanY = Math.max(...ys) - minY || 1;
+  return pts.slice(0, 1000).map((p: any, i: number) => ({
+    key: p.id ?? i,
+    left: ((Number(p.x) - minX) / spanX) * 100,
+    top: ((Number(p.y) - minY) / spanY) * 100,
+    url: p.url,
+    category: p.category,
+    score: p.score,
+  }));
+};
+
 export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void }) {
   const [view, setView] = useState<'intel' | 'ingest' | 'catalog' | 'terminal' | 'activity' | 'control' | 'analytics'>('intel');
   const [searchTerm, setSearchTerm] = useState('');
   const [ingestText, setIngestText] = useState('');
   const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+
+  const describeActionError = (err: unknown) => {
+    if (axios.isAxiosError(err)) {
+      const data = err.response?.data as { error?: string } | undefined;
+      if (data && data.error) return data.error;
+      if (err.response) return `REQUEST_FAILED_HTTP_${err.response.status}`;
+    }
+    if (err instanceof Error && err.message) return err.message;
+    return 'REQUEST_FAILED';
+  };
+
+  const focusAssimilationTerminal = () => {
+    const el = document.getElementById('assimilation-terminal');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      (el as HTMLTextAreaElement).focus();
+    }
+  };
+
+  const runControlAction = async (url: string, okMsg: string) => {
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      const res = await axios.post(url);
+      setActionNotice(`${okMsg}: ${JSON.stringify(res.data)}`);
+      queryClient.invalidateQueries({ queryKey: ['workerStatus'] });
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
+      queryClient.invalidateQueries({ queryKey: ['analytics/categories'] });
+      queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
+    } catch (err) {
+      setActionError(describeActionError(err));
+    }
+  };
+
+  const setResearchMode = async (mode: string) => {
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      const res = await axios.post('/api/research/mode', { mode });
+      setActionNotice(`Research mode set: ${JSON.stringify(res.data)}`);
+      queryClient.invalidateQueries({ queryKey: ['workerStatus'] });
+    } catch (err) {
+      setActionError(describeActionError(err));
+    }
+  };
+
+  const flushFrontendCache = async () => {
+    setActionError(null);
+    await queryClient.invalidateQueries();
+    setActionNotice('Cache flushed: all live views refetched');
+  };
 
   const { data: stats } = useQuery<Stats>({
     queryKey: ['stats'],
@@ -264,12 +335,22 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
     refetchInterval: 60000,
   });
 
+  const { data: nebula } = useQuery<any[]>({
+    queryKey: ['analytics/nebula'],
+    queryFn: () => axios.get('/api/analytics/nebula').then(res => res.data),
+    refetchInterval: 60000,
+  });
+
   const assimilateMutation = useMutation({
     mutationFn: (text: string) => axios.post('/api/bookmarks', { content: text }),
     onSuccess: () => {
+      setActionError(null);
       queryClient.invalidateQueries({ queryKey: ['stats'] });
       queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
       setView('catalog');
+    },
+    onError: (err) => {
+      setActionError(describeActionError(err));
     }
   });
 
@@ -367,23 +448,40 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
                       
                       <div className="mt-6 pt-6 border-t border-slate-100 space-y-2">
                          <button 
-                           onClick={() => axios.post('/api/research/start')}
+                           onClick={() => runControlAction('/api/research/start', 'Intake enabled')}
                            className="w-full py-2 bg-blue-600 text-white rounded-md text-xs font-bold hover:bg-blue-700 active:scale-[0.98] transition-all"
                          >
                            {workerStatus?.running ? 'Engine Running' : 'Start Research'}
                          </button>
                          <button 
-                           onClick={() => axios.post('/api/research/stop')}
+                           onClick={() => runControlAction('/api/research/stop', 'Intake suspended')}
                            className="w-full py-2 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-bold hover:bg-slate-50 active:scale-[0.98] transition-all"
                          >
                            Stop Engine
                          </button>
                          <button 
-                           onClick={() => axios.post('/api/bookmarks/deduplicate')}
+                           onClick={() => runControlAction('/api/bookmarks/deduplicate', 'Dedupe sweep done')}
                            className="w-full py-2 bg-white border border-slate-200 text-amber-600 rounded-md text-xs font-bold hover:bg-amber-50 active:scale-[0.98] transition-all"
                          >
                            Remove Duplicates
                          </button>
+                         <button 
+                           onClick={() => runControlAction('/api/categories/refresh', 'Categories normalized')}
+                           title="Normalize blank categories to Unnamed"
+                           className="w-full py-2 bg-white border border-slate-200 text-sky-600 rounded-md text-xs font-bold hover:bg-sky-50 active:scale-[0.98] transition-all"
+                         >
+                           Normalize Categories
+                         </button>
+                         {actionError && (
+                           <div role="alert" className="px-3 py-2 bg-rose-50 border border-rose-200 rounded-md text-xs font-bold text-rose-600 break-words">
+                              Action failed: {actionError}
+                           </div>
+                         )}
+                         {actionNotice && (
+                           <div className="px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-md text-xs font-bold text-emerald-700 break-words">
+                              {actionNotice}
+                           </div>
+                         )}
                       </div>
                    </StandardCard>
 
@@ -454,7 +552,7 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
                       </div>
                    </StandardCard>
                    
-                   <StandardCard className="cursor-pointer group hover:bg-slate-50 transition-colors">
+                   <StandardCard className="cursor-pointer group hover:bg-slate-50 transition-colors" onClick={focusAssimilationTerminal} title="Focus the import box below">
                       <div className="flex flex-col items-center gap-4 py-2">
                          <div className="w-12 h-12 rounded-lg bg-slate-50 flex items-center justify-center text-slate-600 border border-slate-100 group-hover:bg-slate-600 group-hover:text-white transition-all">
                             <Upload size={24} />
@@ -466,7 +564,7 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
                       </div>
                    </StandardCard>
 
-                   <StandardCard className="cursor-pointer group hover:bg-slate-50 transition-colors">
+                   <StandardCard className="cursor-pointer group hover:bg-slate-50 transition-colors" onClick={() => setView('activity')} title="Open the live activity stream">
                       <div className="flex flex-col items-center gap-4 py-2">
                          <div className="w-12 h-12 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600 border border-amber-100 group-hover:bg-amber-600 group-hover:text-white transition-all">
                             <Radio size={24} />
@@ -480,7 +578,8 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
                 </div>
 
                 <StandardCard title="Resource Import" icon={Terminal} className="flex-1">
-                   <textarea 
+                   <textarea
+                     id="assimilation-terminal"
                      value={ingestText}
                      onChange={(e) => setIngestText(e.target.value)}
                      className="w-full h-full bg-slate-50 border border-slate-200 rounded-lg p-4 focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-mono text-xs text-slate-700 placeholder:text-slate-400 resize-none"
@@ -500,6 +599,11 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
                          <Zap size={14} className={assimilateMutation.isPending ? 'animate-spin' : ''} /> 
                          {assimilateMutation.isPending ? 'Processing...' : 'Import Resource'}
                       </button>
+                      {actionError && (
+                        <div role="alert" className="mt-2 px-3 py-2 bg-rose-50 border border-rose-200 rounded-md text-xs font-bold text-rose-600 break-words">
+                           Import failed: {actionError}
+                        </div>
+                      )}
                    </div>
                 </StandardCard>
              </motion.div>
@@ -529,7 +633,7 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
                              <a href={bm.url} target="_blank" rel="noreferrer" className="text-slate-400 hover:text-blue-600 transition-all">
                                 <Globe size={14} />
                              </a>
-                             <button className="text-slate-400 hover:text-slate-900 transition-all">
+                             <button onClick={() => { setSearchTerm(bm.url); setView('intel'); }} title="Inspect this item in the Intelligence view" className="text-slate-400 hover:text-slate-900 transition-all">
                                 <ArrowRight size={14} />
                              </button>
                           </div>
@@ -626,13 +730,31 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
                       </StandardCard>
 
                       <StandardCard title="Knowledge Network" icon={Sparkles}>
-                         <div className="h-48 bg-slate-50 rounded-lg border border-slate-100 flex items-center justify-center">
-                            <div className="text-center p-6">
-                               <Sparkles size={32} className="text-slate-200 mx-auto mb-3" />
-                               <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider leading-relaxed">
-                                  Vector Space Projection Available in Full View
-                               </p>
-                            </div>
+                         <div className="h-48 bg-slate-50 rounded-lg border border-slate-100 relative overflow-hidden">
+                            {normalizeNebula(nebula || []).map((pt) => (
+                              <div
+                                key={pt.key}
+                                title={`${pt.url || 'unknown'} — ${pt.category || 'uncategorized'} (score ${pt.score ?? 0})`}
+                                className="absolute w-1.5 h-1.5 bg-blue-400 rounded-full"
+                                style={{ left: `${pt.left}%`, top: `${pt.top}%` }}
+                              />
+                            ))}
+                            {(!nebula || nebula.length === 0) && (
+                              <div className="absolute inset-0 flex items-center justify-center">
+                                 <div className="text-center p-6">
+                                    <Sparkles size={32} className="text-slate-200 mx-auto mb-3" />
+                                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider leading-relaxed">
+                                       No vector projection data yet
+                                    </p>
+                                 </div>
+                              </div>
+                            )}
+                         </div>
+                         <div className="mt-3 flex items-center justify-between">
+                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{(nebula || []).length} vectors mapped</span>
+                            <button onClick={() => queryClient.invalidateQueries({ queryKey: ['analytics/nebula'] })} title="Reload the live vector projection" className="text-[10px] font-bold text-blue-600 hover:text-blue-800 uppercase tracking-wider">
+                               Refresh
+                            </button>
                          </div>
                       </StandardCard>
                    </div>
@@ -678,7 +800,7 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
                                <span className="block text-xs font-bold text-slate-900 uppercase">Stabilize Database</span>
                                <span className="text-[10px] font-medium text-slate-400 uppercase">Vacuum & Reindex</span>
                             </div>
-                            <button className="px-4 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-bold hover:bg-slate-100 transition-all">
+                            <button onClick={() => runControlAction('/api/database/vacuum', 'Database stabilized')} title="Rebuild the bookmarks store and reclaim free pages" className="px-4 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-bold hover:bg-slate-100 transition-all">
                                Run
                             </button>
                          </div>
@@ -688,7 +810,7 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
                                <span className="block text-xs font-bold text-slate-900 uppercase">Sync Core</span>
                                <span className="text-[10px] font-medium text-slate-400 uppercase">Pull Latest</span>
                             </div>
-                            <button className="px-4 py-1.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-bold hover:bg-slate-100 transition-all">
+                            <button disabled title="No remote mirror configured — sync unavailable" className="px-4 py-1.5 bg-slate-50 border border-slate-200 text-slate-400 rounded-md text-xs font-bold cursor-not-allowed">
                                Sync
                             </button>
                          </div>
@@ -698,7 +820,7 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
                                <span className="block text-xs font-bold text-slate-900 uppercase">Flush Cache</span>
                                <span className="text-[10px] font-medium text-slate-400 uppercase">Clear Buffer</span>
                             </div>
-                            <button className="px-4 py-1.5 bg-white border border-slate-200 text-rose-600 rounded-md text-xs font-bold hover:bg-rose-50 hover:border-rose-200 transition-all">
+                            <button onClick={() => flushFrontendCache()} title="Refetch all live views from the API" className="px-4 py-1.5 bg-white border border-slate-200 text-rose-600 rounded-md text-xs font-bold hover:bg-rose-50 hover:border-rose-200 transition-all">
                                Flush
                             </button>
                          </div>
@@ -708,27 +830,30 @@ export function CleanUtilityHud({ onSwitchMode }: { onSwitchMode?: () => void })
                    <StandardCard title="Research Parameters" icon={Sparkles}>
                       <div className="grid grid-cols-1 gap-3">
                          {[
-                           { n: 'Deep Scan', d: 'Metadata & LLM Analysis', i: Search, a: true },
-                           { n: 'Rapid Index', d: 'URL-only processing', i: Zap, a: false },
-                           { n: 'Auto-Link', d: 'Knowledge graph mapping', i: Link, a: false }
-                         ].map(mode => (
-                           <div key={mode.n} className={`p-4 border rounded-lg transition-all cursor-pointer ${mode.a ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-slate-200 hover:border-slate-300'}`}>
+                           { n: 'Deep Scan', d: 'Metadata & LLM Analysis', i: Search, m: 'deep_scan' },
+                           { n: 'Rapid Index', d: 'URL-only processing', i: Zap, m: 'rapid_ingest' },
+                           { n: 'Auto-Link', d: 'Knowledge graph mapping', i: Link, m: 'intelligent_link' }
+                         ].map(mode => {
+                           const active = (workerStatus?.research_mode ?? 'deep_scan') === mode.m;
+                           return (
+                           <div key={mode.n} onClick={() => setResearchMode(mode.m)} title="Set the active research mode" className={`p-4 border rounded-lg transition-all cursor-pointer ${active ? 'bg-blue-50 border-blue-200' : 'bg-slate-50 border-slate-200 hover:border-slate-300'}`}>
                               <div className="flex items-center justify-between mb-1">
                                  <div className="flex items-center gap-3">
-                                    <div className={`p-2 rounded-md ${mode.a ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}`}>
+                                    <div className={`p-2 rounded-md ${active ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'}`}>
                                        <mode.i size={16} />
                                     </div>
-                                    <span className={`text-xs font-bold uppercase ${mode.a ? 'text-blue-700' : 'text-slate-700'}`}>{mode.n}</span>
+                                    <span className={`text-xs font-bold uppercase ${active ? 'text-blue-700' : 'text-slate-700'}`}>{mode.n}</span>
                                  </div>
-                                 <div className={`w-8 h-4 rounded-full p-0.5 transition-colors ${mode.a ? 'bg-blue-600' : 'bg-slate-300'}`}>
-                                    <div className={`w-3 h-3 bg-white rounded-full transition-transform ${mode.a ? 'translate-x-4' : 'translate-x-0'}`}></div>
+                                 <div className={`w-8 h-4 rounded-full p-0.5 transition-colors ${active ? 'bg-blue-600' : 'bg-slate-300'}`}>
+                                    <div className={`w-3 h-3 bg-white rounded-full transition-transform ${active ? 'translate-x-4' : 'translate-x-0'}`}></div>
                                  </div>
                               </div>
                               <p className="text-[10px] font-medium text-slate-500 uppercase ml-11">
                                  {mode.d}
                               </p>
                            </div>
-                         ))}
+                           );
+                         })}
                       </div>
                    </StandardCard>
                 </div>

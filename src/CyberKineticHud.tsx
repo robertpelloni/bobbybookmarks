@@ -248,11 +248,82 @@ const ForceGraph = ({ nodes = [], links = [] }: { nodes: any[], links: any[] }) 
   );
 };
 
+const normalizeNebula = (pts: any[]) => {
+  if (!pts || pts.length === 0) return [];
+  const xs = pts.map((p) => Number(p.x) || 0);
+  const ys = pts.map((p) => Number(p.y) || 0);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const spanX = Math.max(...xs) - minX || 1;
+  const spanY = Math.max(...ys) - minY || 1;
+  return pts.slice(0, 1000).map((p: any, i: number) => ({
+    key: p.id ?? i,
+    left: ((Number(p.x) - minX) / spanX) * 100,
+    top: ((Number(p.y) - minY) / spanY) * 100,
+    url: p.url,
+    category: p.category,
+    score: p.score,
+  }));
+};
+
 export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void }) {
   const [view, setView] = useState<'intel' | 'ingest' | 'catalog' | 'terminal' | 'activity' | 'control' | 'analytics'>('intel');
   const [searchTerm, setSearchTerm] = useState('');
   const [ingestText, setIngestText] = useState('');
   const queryClient = useQueryClient();
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+
+  const describeActionError = (err: unknown) => {
+    if (axios.isAxiosError(err)) {
+      const data = err.response?.data as { error?: string } | undefined;
+      if (data && data.error) return data.error;
+      if (err.response) return `REQUEST_FAILED_HTTP_${err.response.status}`;
+    }
+    if (err instanceof Error && err.message) return err.message;
+    return 'REQUEST_FAILED';
+  };
+
+  const focusAssimilationTerminal = () => {
+    const el = document.getElementById('assimilation-terminal');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      (el as HTMLTextAreaElement).focus();
+    }
+  };
+
+  const runControlAction = async (url: string, okMsg: string) => {
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      const res = await axios.post(url);
+      setActionNotice(`${okMsg}: ${JSON.stringify(res.data)}`);
+      queryClient.invalidateQueries({ queryKey: ['workerStatus'] });
+      queryClient.invalidateQueries({ queryKey: ['stats'] });
+      queryClient.invalidateQueries({ queryKey: ['analytics/categories'] });
+      queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
+    } catch (err) {
+      setActionError(describeActionError(err));
+    }
+  };
+
+  const setResearchMode = async (mode: string) => {
+    setActionError(null);
+    setActionNotice(null);
+    try {
+      const res = await axios.post('/api/research/mode', { mode });
+      setActionNotice(`RESEARCH_MODE_SET: ${JSON.stringify(res.data)}`);
+      queryClient.invalidateQueries({ queryKey: ['workerStatus'] });
+    } catch (err) {
+      setActionError(describeActionError(err));
+    }
+  };
+
+  const flushFrontendCache = async () => {
+    setActionError(null);
+    await queryClient.invalidateQueries();
+    setActionNotice('CACHE_FLUSHED: ALL_LIVE_VIEWS_REFETCHED');
+  };
 
   const { data: stats } = useQuery<Stats>({
     queryKey: ['stats'],
@@ -325,12 +396,22 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
     refetchInterval: 60000,
   });
 
+  const { data: nebula } = useQuery<any[]>({
+    queryKey: ['analytics/nebula'],
+    queryFn: () => axios.get('/api/analytics/nebula').then(res => res.data),
+    refetchInterval: 60000,
+  });
+
   const assimilateMutation = useMutation({
     mutationFn: (text: string) => axios.post('/api/bookmarks', { content: text }),
     onSuccess: () => {
+      setActionError(null);
       queryClient.invalidateQueries({ queryKey: ['stats'] });
       queryClient.invalidateQueries({ queryKey: ['bookmarks'] });
       setView('catalog');
+    },
+    onError: (err) => {
+      setActionError(describeActionError(err));
     }
   });
 
@@ -460,26 +541,44 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
                       
                       <div className="mt-8 pt-6 border-t border-white/5 space-y-4">
                          <button 
-                           onClick={() => axios.post('/api/research/start')}
+                           onClick={() => runControlAction('/api/research/start', 'INTAKE_ENABLED')}
                            className="group/btn w-full py-3.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-xl text-[10px] font-black tracking-[0.2em] uppercase hover:bg-emerald-500/20 active:scale-[0.98] transition-all shadow-[0_0_15px_rgba(16,185,129,0.05)] flex items-center justify-center gap-3"
                          >
                            <Activity size={14} className="group-hover/btn:animate-pulse" />
                            {workerStatus?.running ? 'ENGINE_ONLINE' : 'INITIATE_RESEARCH'}
                          </button>
                          <button 
-                           onClick={() => axios.post('/api/research/stop')}
+                           onClick={() => runControlAction('/api/research/stop', 'INTAKE_SUSPENDED')}
                            className="group/btn w-full py-3.5 bg-rose-500/10 border border-rose-500/20 text-rose-400 rounded-xl text-[10px] font-black tracking-[0.2em] uppercase hover:bg-rose-500/20 active:scale-[0.98] transition-all shadow-[0_0_15px_rgba(244,63,94,0.05)] flex items-center justify-center gap-3"
                          >
                            <Shield size={14} />
                            SUSPEND_OPERATIONS
                          </button>
                          <button 
-                           onClick={() => axios.post('/api/bookmarks/deduplicate')}
+                           onClick={() => runControlAction('/api/bookmarks/deduplicate', 'DEDUPE_SWEEP_DONE')}
                            className="group/btn w-full py-3.5 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-xl text-[10px] font-black tracking-[0.2em] uppercase hover:bg-amber-500/20 active:scale-[0.98] transition-all shadow-[0_0_15px_rgba(245,158,11,0.05)] flex items-center justify-center gap-3"
                          >
                            <Layers size={14} />
                            PURGE_DUPLICATES
                          </button>
+                         <button 
+                           onClick={() => runControlAction('/api/categories/refresh', 'CATEGORIES_NORMALIZED')}
+                           title="Normalize blank categories to Unnamed"
+                           className="group/btn w-full py-3.5 bg-sky-500/10 border border-sky-500/20 text-sky-400 rounded-xl text-[10px] font-black tracking-[0.2em] uppercase hover:bg-sky-500/20 active:scale-[0.98] transition-all shadow-[0_0_15px_rgba(14,165,233,0.05)] flex items-center justify-center gap-3"
+                         >
+                           <TagIcon size={14} />
+                           NORMALIZE_CATEGORIES
+                         </button>
+                         {actionError && (
+                           <div role="alert" className="px-4 py-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-[9px] font-black tracking-[0.2em] uppercase text-rose-400 break-words">
+                              ACTION_FAILED: {actionError}
+                           </div>
+                         )}
+                         {actionNotice && (
+                           <div className="px-4 py-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-[9px] font-black tracking-[0.2em] uppercase text-emerald-400 break-words">
+                              {actionNotice}
+                           </div>
+                         )}
                       </div>
                    </NeonCard>
 
@@ -557,7 +656,7 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
                          </div>
                       </div>
                    </NeonCard>
-                   <NeonCard className="cursor-pointer group">
+                   <NeonCard className="cursor-pointer group" onClick={focusAssimilationTerminal} title="Focus the assimilation terminal below to import">
                       <div className="flex flex-col items-center gap-6 py-4">
                          <div className="w-16 h-16 rounded-2xl bg-blue-500/10 flex items-center justify-center text-blue-500 border border-blue-500/20 group-hover:bg-blue-500 group-hover:text-white transition-all shadow-xl">
                             <Upload size={28} />
@@ -568,7 +667,7 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
                          </div>
                       </div>
                    </NeonCard>
-                   <NeonCard className="cursor-pointer group">
+                   <NeonCard className="cursor-pointer group" onClick={() => setView('activity')} title="Open the live activity stream">
                       <div className="flex flex-col items-center gap-6 py-4">
                          <div className="w-16 h-16 rounded-2xl bg-yellow-500/10 flex items-center justify-center text-yellow-500 border border-yellow-500/20 group-hover:bg-yellow-500 group-hover:text-white transition-all shadow-xl">
                             <Radio size={28} />
@@ -582,7 +681,8 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
                 </div>
 
                 <NeonCard title="RESOURCE_ASSIMILATION_TERMINAL" icon={Terminal} className="flex-1">
-                   <textarea 
+                   <textarea
+                     id="assimilation-terminal"
                      value={ingestText}
                      onChange={(e) => setIngestText(e.target.value)}
                      className="w-full h-full bg-transparent border-none focus:outline-none font-mono text-[11px] text-green-400 placeholder:text-slate-800 leading-relaxed uppercase tracking-tighter resize-none"
@@ -602,6 +702,11 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
                          <Zap size={18} className={assimilateMutation.isPending ? 'animate-spin' : ''} /> 
                          {assimilateMutation.isPending ? 'ASSIMILATING...' : 'INITIATE_TRANSFER'}
                       </button>
+                      {actionError && (
+                        <div role="alert" className="px-4 py-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-[9px] font-black tracking-[0.2em] uppercase text-rose-400 break-words">
+                           ACTION_FAILED: {actionError}
+                        </div>
+                      )}
                    </div>
                 </NeonCard>
              </motion.div>
@@ -634,7 +739,7 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
                              <a href={bm.url} target="_blank" rel="noreferrer" className="text-slate-500 hover:text-cyan-400 transition-all hover:scale-110">
                                 <Globe size={16} />
                              </a>
-                             <button className="text-slate-500 hover:text-white transition-all hover:scale-110">
+                             <button onClick={() => { setSearchTerm(bm.url); setView('intel'); }} title="Inspect this node in the Intelligence view" className="text-slate-500 hover:text-white transition-all hover:scale-110">
                                 <ArrowRight size={16} />
                              </button>
                           </div>
@@ -736,27 +841,26 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
 
                       <NeonCard title="KNOWLEDGE_NEBULA" icon={Sparkles}>
                          <div className="h-48 bg-white/[0.02] rounded-xl border border-white/5 relative overflow-hidden group">
-                            <div className="absolute inset-0 opacity-40 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] bg-[size:15px_15px] animate-pulse"></div>
-                            {Array.from({ length: 20 }).map((_, i) => (
-                              <motion.div 
-                                key={i}
-                                animate={{ 
-                                  x: [Math.random() * 200, Math.random() * 200],
-                                  y: [Math.random() * 150, Math.random() * 150],
-                                  opacity: [0.2, 0.8, 0.2]
-                                }}
-                                transition={{ duration: 5 + Math.random() * 5, repeat: Infinity }}
+                            <div className="absolute inset-0 opacity-40 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] bg-[size:15px_15px]"></div>
+                            {normalizeNebula(nebula || []).map((pt) => (
+                              <div
+                                key={pt.key}
+                                title={`${pt.url || 'unknown'} — ${pt.category || 'uncategorized'} (score ${pt.score ?? 0})`}
                                 className="absolute w-1 h-1 bg-blue-400 rounded-full blur-[1px]"
+                                style={{ left: `${pt.left}%`, top: `${pt.top}%` }}
                               />
                             ))}
+                            {(!nebula || nebula.length === 0) && (
+                              <div className="absolute inset-0 flex items-center justify-center text-[9px] font-black text-slate-700 uppercase tracking-[0.5em] animate-pulse">AWAITING_PROJECTION...</div>
+                            )}
                             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-[#020617]/80 backdrop-blur-sm">
-                               <button className="px-6 py-2 bg-blue-600 text-white rounded-lg text-[9px] font-black tracking-widest uppercase shadow-xl">
-                                  OPEN_PROJECTION
+                               <button onClick={() => queryClient.invalidateQueries({ queryKey: ['analytics/nebula'] })} title="Reload the live vector projection" className="px-6 py-2 bg-blue-600 text-white rounded-lg text-[9px] font-black tracking-widest uppercase shadow-xl">
+                                  REFRESH_PROJECTION
                                </button>
                             </div>
                          </div>
                          <p className="mt-4 text-[8px] text-slate-500 font-bold uppercase tracking-widest leading-relaxed">
-                            HIGH-DIMENSIONAL_VECTOR_SPACE_PROJECTION_OF_CORE_KNOWLEDGE_ASSETS.
+                            LIVE_VECTOR_PROJECTION_OF_{(nebula || []).length}_MAPPED_ASSETS.
                          </p>
                       </NeonCard>
                    </div>
@@ -808,7 +912,7 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
                                <span className="block text-[10px] font-black text-white tracking-widest uppercase">STABILIZE_DATABASE</span>
                                <span className="text-[8px] font-bold text-slate-500 uppercase tracking-tighter">VACUUM_&_REINDEX_CORE_TABLES</span>
                             </div>
-                            <button className="px-6 py-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-lg text-[8px] font-black tracking-widest uppercase hover:bg-blue-500 hover:text-white transition-all">
+                            <button onClick={() => runControlAction('/api/database/vacuum', 'DATABASE_STABILIZED')} title="Rebuild the bookmarks store and reclaim free pages" className="px-6 py-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 rounded-lg text-[8px] font-black tracking-widest uppercase hover:bg-blue-500 hover:text-white transition-all">
                                INITIATE
                             </button>
                          </div>
@@ -818,7 +922,7 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
                                <span className="block text-[10px] font-black text-white tracking-widest uppercase">SYNC_CORE_DB</span>
                                <span className="text-[8px] font-bold text-slate-500 uppercase tracking-tighter">PULL_LATEST_FROM_REMOTE_MIRROR</span>
                             </div>
-                            <button className="px-6 py-2 bg-purple-500/10 border border-purple-500/20 text-purple-400 rounded-lg text-[8px] font-black tracking-widest uppercase hover:bg-purple-500 hover:text-white transition-all">
+                            <button disabled title="No remote mirror configured — sync unavailable" className="px-6 py-2 bg-white/[0.02] border border-white/10 text-slate-600 rounded-lg text-[8px] font-black tracking-widest uppercase cursor-not-allowed">
                                SYNC_NOW
                             </button>
                          </div>
@@ -828,7 +932,7 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
                                <span className="block text-[10px] font-black text-white tracking-widest uppercase">FLUSH_CACHE</span>
                                <span className="text-[8px] font-bold text-slate-500 uppercase tracking-tighter">CLEAR_EPHEMERAL_BUFFER_NODES</span>
                             </div>
-                            <button className="px-6 py-2 bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg text-[8px] font-black tracking-widest uppercase hover:bg-red-500 hover:text-white transition-all">
+                            <button onClick={() => flushFrontendCache()} title="Refetch all live views from the API" className="px-6 py-2 bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg text-[8px] font-black tracking-widest uppercase hover:bg-red-500 hover:text-white transition-all">
                                PURGE
                             </button>
                          </div>
@@ -838,27 +942,30 @@ export function CyberKineticHud({ onSwitchMode }: { onSwitchMode?: () => void })
                    <NeonCard title="RESEARCH_MODES" icon={Sparkles}>
                       <div className="grid grid-cols-1 gap-4">
                          {[
-                           { n: 'DEEP_SCAN', d: 'FULL_METADATA_EXTRACTION_&_LLM_ANALYSIS', i: Search, a: true },
-                           { n: 'RAPID_INGEST', d: 'URL_ONLY_INDEXING_FOR_SPEED', i: Zap, a: false },
-                           { n: 'INTELLIGENT_LINK', d: 'AUTO-CONNECTING_RELATED_KNOWLEDGE_NODES', i: Link, a: false }
-                         ].map(mode => (
-                           <div key={mode.n} className={`p-4 border rounded-xl transition-all cursor-pointer ${mode.a ? 'bg-blue-600/10 border-blue-500/40' : 'bg-white/[0.02] border-white/5 hover:border-white/20'}`}>
+                           { n: 'DEEP_SCAN', d: 'FULL_METADATA_EXTRACTION_&_LLM_ANALYSIS', i: Search, m: 'deep_scan' },
+                           { n: 'RAPID_INGEST', d: 'URL_ONLY_INDEXING_FOR_SPEED', i: Zap, m: 'rapid_ingest' },
+                           { n: 'INTELLIGENT_LINK', d: 'AUTO-CONNECTING_RELATED_KNOWLEDGE_NODES', i: Link, m: 'intelligent_link' }
+                         ].map(mode => {
+                           const active = (workerStatus?.research_mode ?? 'deep_scan') === mode.m;
+                           return (
+                           <div key={mode.n} onClick={() => setResearchMode(mode.m)} title="Set the active research mode" className={`p-4 border rounded-xl transition-all cursor-pointer ${active ? 'bg-blue-600/10 border-blue-500/40' : 'bg-white/[0.02] border-white/5 hover:border-white/20'}`}>
                               <div className="flex items-center justify-between mb-2">
                                  <div className="flex items-center gap-3">
-                                    <div className={`p-2 rounded-lg ${mode.a ? 'bg-blue-500 text-white' : 'bg-white/5 text-slate-500'}`}>
+                                    <div className={`p-2 rounded-lg ${active ? 'bg-blue-500 text-white' : 'bg-white/5 text-slate-500'}`}>
                                        <mode.i size={16} />
                                     </div>
-                                    <span className={`text-[10px] font-black tracking-widest uppercase ${mode.a ? 'text-white' : 'text-slate-400'}`}>{mode.n}</span>
+                                    <span className={`text-[10px] font-black tracking-widest uppercase ${active ? 'text-white' : 'text-slate-400'}`}>{mode.n}</span>
                                  </div>
-                                 <div className={`w-8 h-4 rounded-full p-0.5 transition-colors ${mode.a ? 'bg-blue-500' : 'bg-slate-800'}`}>
-                                    <div className={`w-3 h-3 bg-white rounded-full transition-transform ${mode.a ? 'translate-x-4' : 'translate-x-0'}`}></div>
+                                 <div className={`w-8 h-4 rounded-full p-0.5 transition-colors ${active ? 'bg-blue-500' : 'bg-slate-800'}`}>
+                                    <div className={`w-3 h-3 bg-white rounded-full transition-transform ${active ? 'translate-x-4' : 'translate-x-0'}`}></div>
                                  </div>
                               </div>
                               <p className="text-[8px] font-bold text-slate-500 uppercase tracking-tighter leading-relaxed">
                                  {mode.d}
                               </p>
                            </div>
-                         ))}
+                           );
+                         })}
                       </div>
                    </NeonCard>
                 </div>
