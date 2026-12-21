@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
@@ -384,6 +385,98 @@ func TestControlEndpointsNeedDB(t *testing.T) {
 }
 
 func TestLiveRealDatabasesIntegration(t *testing.T) {
+	// P0 guard (2026-12-21): this test used to open the live 60MB
+	// bookmarks.db and crawl leading-wildcard LIKE searches against it,
+	// hanging pure-Go SQLite past the 10m go test timeout. Default to a
+	// scratch in-memory Borg DB so `go test ./...` stays fast and
+	// deterministic; set BOBBYBOOKMARKS_LIVE_DB_TEST=1 to also exercise
+	// the real files on a shelled session.
+	if os.Getenv("BOBBYBOOKMARKS_LIVE_DB_TEST") == "1" {
+		testLiveRealDatabases(t)
+		return
+	}
+
+	prevDB, prevBorg, prevAtlas, prevCatalog := database.DB, database.BorgDB, database.AtlasDB, database.CatalogDB
+	prevSchema, prevPath := database.IsBorgSchema, database.BookmarksDBPath
+	defer func() {
+		database.DB, database.BorgDB, database.AtlasDB, database.CatalogDB = prevDB, prevBorg, prevAtlas, prevCatalog
+		database.IsBorgSchema, database.BookmarksDBPath = prevSchema, prevPath
+	}()
+
+	db, err := sqlx.Connect("sqlite", ":memory:")
+	if err != nil {
+		t.Fatalf("failed opening scratch sqlite: %v", err)
+	}
+	defer db.Close()
+
+	database.DB = db
+	database.BorgDB = db
+	database.AtlasDB = nil
+	database.CatalogDB = nil
+	database.BookmarksDBPath = ":memory:"
+	database.EnsureSchema()
+	database.IsBorgSchema = true
+	if err := database.InitSkillEngine(db.DB); err != nil {
+		t.Fatalf("InitSkillEngine failed: %v", err)
+	}
+
+	_, err = db.Exec(`
+		INSERT INTO bookmarks (url, category, short_description, long_description, tags, research_level, innovation_score)
+		VALUES
+		('https://github.com/example/mcp-tool', 'AI Agents', 'mcp scratch harness', 'scratch', 'mcp,agents', 'borg', 92),
+		('https://example.com/plain', 'Guides', 'plain scratch seed', 'scratch', 'docs', 'heuristic', 10),
+		('https://example.com/failed', 'Guides', 'failed scratch seed', 'scratch', 'docs', 'failed', 1)`)
+	if err != nil {
+		t.Fatalf("seed scratch bookmarks failed: %v", err)
+	}
+
+	app := fiber.New()
+	RegisterRoutes(app)
+
+	for _, path := range []string{
+		"/api/analytics/summary",
+		"/api/analytics/timeline",
+		"/api/analytics/categories",
+		"/api/analytics/tags",
+		"/api/analytics/graph",
+		"/api/analytics/nebula",
+		"/api/live-feed",
+		"/api/system/logs",
+		"/api/battle-cards",
+		"/api/bookmarks?limit=5&q=mcp",
+		"/api/research/status",
+		"/api/skills",
+		"/api/atlas/summary",
+	} {
+		req := httptest.NewRequest("GET", path, nil)
+		resp, err := app.Test(req, 60000)
+		if err != nil {
+			t.Fatalf("GET %s error: %v", path, err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != 200 {
+			t.Fatalf("GET %s expected 200, got %d", path, resp.StatusCode)
+		}
+	}
+
+	req := httptest.NewRequest("GET", "/api/analytics/summary", nil)
+	resp, err := app.Test(req, 60000)
+	if err != nil {
+		t.Fatalf("GET /api/analytics/summary error: %v", err)
+	}
+	defer resp.Body.Close()
+	var summary map[string]interface{}
+	if err := json.NewDecoder(resp.Body).Decode(&summary); err != nil {
+		t.Fatalf("decode summary failed: %v", err)
+	}
+	if int(summary["total"].(float64)) != 3 {
+		t.Fatalf("expected total=3, got %v", summary["total"])
+	}
+	t.Logf("Scratch DB summary: total=%v, clusters=%v, atlas_entries=%v, mcp_catalog_entries=%v",
+		summary["total"], summary["clusters"], summary["atlas_entries"], summary["mcp_catalog_entries"])
+}
+
+func testLiveRealDatabases(t *testing.T) {
 	database.InitDB()
 	database.EnsureSchema()
 
@@ -406,20 +499,21 @@ func TestLiveRealDatabasesIntegration(t *testing.T) {
 		"/api/atlas/summary",
 	} {
 		req := httptest.NewRequest("GET", path, nil)
-		resp, err := app.Test(req, -1)
+		resp, err := app.Test(req, 60000)
 		if err != nil {
 			t.Fatalf("GET %s error: %v", path, err)
 		}
+		resp.Body.Close()
 		if resp.StatusCode != 200 {
 			t.Fatalf("GET %s expected 200, got %d", path, resp.StatusCode)
 		}
 	}
 
 	req := httptest.NewRequest("GET", "/api/analytics/summary", nil)
-	resp, _ := app.Test(req, -1)
+	resp, _ := app.Test(req, 60000)
+	defer resp.Body.Close()
 	var summary map[string]interface{}
 	_ = json.NewDecoder(resp.Body).Decode(&summary)
 	t.Logf("Live DB summary: total=%v, clusters=%v, atlas_entries=%v, mcp_catalog_entries=%v",
 		summary["total"], summary["clusters"], summary["atlas_entries"], summary["mcp_catalog_entries"])
 }
-

@@ -138,4 +138,14 @@ func EnsureSchema() {
 		name TEXT UNIQUE
 	);`
 	DB.MustExec(auxSchema)
+
+	// P0 guard (2026-12-21): the live 60MB bookmarks.db had no indexes, so
+	// COUNT(*) + leading-wildcard LIKE + ORDER BY innovation_score scans in
+	// getBookmarks/getAnalytics* forced full-table reads under pure-Go
+	// SQLite. IF NOT EXISTS keeps this idempotent; the first run on a
+	// large file pays a one-time build, every query after is indexed.
+	DB.MustExec(`CREATE INDEX IF NOT EXISTS idx_bookmarks_innovation_score ON bookmarks(innovation_score DESC, id DESC)`)
+	DB.MustExec(`CREATE INDEX IF NOT EXISTS idx_bookmarks_category ON bookmarks(category)`)
+	DB.MustExec(`CREATE INDEX IF NOT EXISTS idx_bookmarks_research_level ON bookmarks(research_level)`)
+	DB.MustExec(`CREATE INDEX IF NOT EXISTS idx_bookmarks_url ON bookmarks(url)`)
 }
