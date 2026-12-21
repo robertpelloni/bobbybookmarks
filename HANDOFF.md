@@ -352,3 +352,11 @@
 **Closed via safe paths instead:** `/api/database/download` → 200, 64.8MB, `integrity_check ok`, 10820 bookmarks (scratch). `/atlas.html` + `/atlas` → 200, 21MB; Atlas v7.1 renders in own Chromium (search box + signal filters + screenshot). Earlier `/atlas.html` "not found" was a scratch-dir staging gap, not an app defect.
 
 **Standing:** CDP crawl + Muse.ai sweep + Gemini/ChatGPT debate all need Robert (explicit CDP approval, or paste the crawl prompt from the chat report into Muse.ai and return the verdict). P1 commit `08fb3278` pushed and kept; this entry + TODO/MEMORY lines are the only new changes.
+
+## 37. Cycle Entry 2026-12-21, /loop 29m pass (shell UP — suite GREEN + scratch roundtrips re-verified, no code changed)
+
+**Verified (this pass, escalated shell):** `git fetch --all --tags` done (`origin/main` → `3d260de6`, `origin/p1-verify-v1.2.0` → `536a5f4b`); branch `p1-verify-v1.2.0`, 0 submodules. `go build` OK; `go test -buildvcs=false -count=1 -timeout 300s ./internal/...` GREEN (`api` 0.592s, `worker` 1.739s); `python -m unittest test_borg_memory_skills` 8/8 OK. Scratch server on `:5013` (temp copies, workspace untouched): `research/status` 200 with `intake_enabled:false` + `research_mode:deep_scan`, `skills` 200 `[]`. Scratch `:5014` POST roundtrips: start→`intake_enabled:true`/running, mode `rapid_ingest` persisted, stop→`false`, `categories/refresh` → `normalized:0`, `bookmarks/deduplicate` → `0/0`. Scratch artifacts (`bobby-scratch.exe`, `scratch-qa/`) removed afterwards. Live `:5000` untouched: `skills` 200 `null` (foreign `bobmarks` binary still owns the port, fix not deployed there).
+
+**Verified live (web_fetch, no POSTs, no tabs touched):** CDP `:9222/json/list` 200 with `Muse` tab present (`74D3612A…`, `https://muse.ai/`); no sweep posted — CDP DOM automation on that tab was refused in pass 22 and no new approval exists. Route manifest read-back intact (`routes.go:22-48`, 14 GET + 9 POST). No code changed, so no frontend rebuild was needed (`dist/` still v1.2.0).
+
+**Standing (needs Robert):** Muse.ai paste-back or explicit CDP DOM approval; Gemini/ChatGPT debate route; `:5000` port ownership; `origin/main` merge direction (main would regress v1.2.0). Tier-2 (queue drain + atlas regen + registry export + landing CI) and Tier-3 (IDEAS + Phase 3/5 + self-healing/debates) unchanged.

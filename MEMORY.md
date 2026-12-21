@@ -149,6 +149,13 @@
 - `/api/database/download` 200 (64.8MB scratch copy, `integrity_check ok`, 10820 bookmarks); `/atlas.html` + `/atlas` 200 (21MB), Atlas v7.1 renders with search + filters. The one `/atlas.html` miss was a scratch staging gap, not an app defect.
 - Needs Robert: CDP approval or Muse.ai paste-back of the crawl prompt, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge direction.
 
+## Audit Findings 2026-12-21 /loop 29m pass (Muse Code, shell UP — suite GREEN + scratch roundtrips, no code changed)
+
+- Checks: `go build` OK; `go test ./internal/...` GREEN (`api` 0.592s, `worker` 1.739s); `test_borg_memory_skills` 8/8; `git fetch` done (`origin/main` → `3d260de6`), 0 submodules, branch `p1-verify-v1.2.0`.
+- Scratch `:5013` GETs (`research/status` with `intake_enabled:false` + `research_mode:deep_scan`, `skills []`) + `:5014` POST roundtrips (start→running, mode `rapid_ingest`, stop→false, refresh `normalized:0`, dedupe `0/0`) all VERIFIED against temp copies; workspace DBs untouched; scratch artifacts removed.
+- Live: CDP `:9222` 200 with `Muse` tab `74D3612A…` (no sweep — pass-22 refusal stands); `:5000` still foreign `bobmarks` (`skills null`), untouched. Route manifest 14 GET + 9 POST intact; `dist/` v1.2.0, no rebuild needed.
+- Ladder: checks green → docs commit/push allowed (no code changes this cycle). Still blocked on Robert: Muse.ai paste-back or CDP DOM approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.
+
 ## Design Preferences
 - Heavy logging and documentation inside standard markdown formats (`VISION.md`, `ROADMAP.md`, `TODO.md`).
 - Scripts should be contained in a dedicated `scripts/` folder or root based on execution context.
