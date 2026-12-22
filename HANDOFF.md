@@ -603,3 +603,9 @@
 **Live/dual-agent (web_fetch, read-only):** CDP `:9222/json/list` 200 with 4 targets (2x `frontend` `:4173`, sync dialog, `about:blank`) — NO Muse tab, no Gemini/ChatGPT tabs → sweep blocked, nothing fabricated. Foreign `:5000` untouched: `skills null`, `research/status external/627`.
 
 **Ladder:** checks green → docs-only commit/push (HANDOFF + TODO only). Left uncommitted: MEMORY.md (+7 lines from another pass, not this session), `M borg.db` churn, untracked fleet/report files. `.env` noted only. Still blocked on Robert: Muse.ai route (no tab), `:5000` ownership, `origin/main` merge.
+## 64. Cycle Entry 2026-12-22, /loop Tier-2 (registry export SHIPPED, drain/atlas deferred, sweep still blocked)
+
+**Tier-2 executed:** `python scripts/generate_public_registry.py` OK → `exports/public_registry.html` regenerated (10811 entries, 10.9MB, read from live `bookmarks.db`, workspace DBs untouched). Queue inventory: `incoming_resources.txt` 610, `_new_to_process.txt` 1294, `reprocess_queue.txt` 3126; all pipeline scripts present (`dedupe_queues.py`, `generate_public_registry.py`, `rebuild_prompts.py`, `deep_research.py`, `_gen_atlas_v8.py`).
+**Tier-2 deferred with reasons:** drain via `deep_research.py` NOT run — needs LLM calls (billing/quota) + model-name decision, both Robert's call per ladder; `atlas.html` regen NOT run — rewrites 21MB tracked file + layer docs, needs a dedicated long session. No code changed by hand; no POSTs to live DBs.
+**Dual-agent:** CDP `:9222/json/list` 200 re-checked (cache-hit, same set: 3x `about:blank`, `edge://welcome-new-device`, extension workers) — NO Muse tab twice running → sweep blocked, nothing fabricated, no tabs touched.
+**Ladder:** export is a tracked deliverable → commit/push HANDOFF + TODO + `exports/public_registry.html`. Left untouched: MEMORY.md (another pass's +7), `M borg.db` churn, other untracked fleet files, `.env`, foreign `:5000`, user tabs.
