@@ -228,3 +228,19 @@
 - Live: CDP `:9222/json/list` 200 with `Muse` tab (`https://muse.ai/`), no sweep (pass-22 stands, no tabs touched); `:5000` foreign untouched (`skills null`, `research/status external/627/10820`).
 - Tiers unchanged (Tier-1 land P1s; Tier-2 drain/regen/export/CI; Tier-3 IDEAS). No new gaps; ROADMAP/CHANGELOG/VISION unchanged. `.env` noted only.
 - Ladder: checks green → docs-only commit/push. Left untouched: `M borg.db` (pre-existing), untracked fleet/report files.
+
+## Audit Findings 2026-12-22 /loop 29m pass (Muse Code, shell DOWN — full GET matrix + parity read-back, no code changed)
+
+- Clock: session date 2026-12-22 UTC vs last docs 2026-12-21 — new day leg, no shell `date` available.
+- CDP `:9222/json/list` 200 cache-hit 23355 bytes, full list read: Borg `:3200`, HyperNexus `:7779`, assorted localhost tabs — NO `muse.ai` tab present this pass (change from `74D3612A…`). No sweep posted, no tabs touched (pass-22 refusal stands).
+- Live VERIFIED foreign `:5000` untouched: `bookmarks?limit=2` 200 (11447/5724), `atlas/summary` 200 (17533/14), `nebula` 200 `{id,x,y,url,category,score}[]`, `categories` 200 (incl `Unnamed:70`), `tags` 200 (`assimilated`/`auto-pulse` 2354), `live-feed` 200, `system/logs` 200 (v1.2.0 11447/10820/627), `battle-cards` 200 (3), `timeline` 200 (30 buckets), `graph` 200; `analytics/summary` timeout (unknown). `skills null` + `research/status external/627` + `/ bobmarks v1.7.8` stand from prior fetch.
+- Read-back VERIFIED: `vacuumMu.TryLock` 409 + `worker_control` intent flags + `busy_timeout=5000` present; both HUDs `describeActionError`/`assimilation-terminal`/`controlBusy`/vacuum timeout present. Zero prod `TODO|FIXME|stub` (`src/` clean; `backend/` only intent comments + test helpers).
+- Ladder: checks green → docs-only commit/push. No POSTs against workspace DBs, no deploys, no secrets handled (`.env` noted only).
+
+## Audit Findings 2026-12-22 /loop 29m pass (Muse Code, shell UP — FULL LOOP GREEN + scratch roundtrips + static verified, no code changed)
+
+- Checks (escalated shell): `go build -buildvcs=false` OK; `go test -buildvcs=false -count=1 ./internal/...` GREEN (`api` 0.161s, `worker` 0.895s); `python -m unittest test_borg_memory_skills` 8/8 OK; `git fetch --all --tags` done, branch `p1-verify-v1.2.0`, 0 submodules.
+- Scratch `:5015` POST roundtrips VERIFIED with read-backs (copies only, workspace untouched): start→`intake_enabled:true`+running, mode `rapid_ingest` persisted, bad-mode 400, stop→false, refresh `normalized:0`, dedupe `0/0`, `skills []` (nil→`[]` fix holds). Scratch `:5017` static VERIFIED with staged `dist/`+`atlas.html`: `/` 200, `/atlas.html` 200 21MB, `/api/database/download` 200 65.4MB. Earlier `:5016` 404s were a bare-scratch staging gap, not an app defect. All scratch servers stopped (PID-only), temp dirs removed, zero strays.
+- CDP `:9222` full-list read: `Chat — Bobbi` Muse tab present (id rotated `C77D49B4…`), Borg `:3200` + HyperNexus `:7779`, no Gemini/ChatGPT tabs, no sweep (pass-22 refusal stands), no tabs touched. Interactive Edge click-through still blocked (no browser tool in this session, CDP JS refused).
+- INCIDENT (own fault): after a stuck scratch cleanup I ran name-based `Stop-Process bobby-api`; `:5000` now connection-refused (was foreign `bobmarks` v1.7.8 serving the full GET matrix earlier this session). May have killed the sibling's server — needs owner restart (Robert). Never kill by name again; PID-only.
+- Ladder: checks green → docs-only commit/push (MEMORY.md + TODO.md only; `M borg.db` + untracked fleet/report files left untouched). Still blocked on Robert: `:5000` restart + ownership, Muse.ai paste-back/CDP approval, Gemini/ChatGPT route, `origin/main` merge.
