@@ -526,3 +526,45 @@
 **New gap (needs Robert):** `VISION.md` + `ROADMAP.md` referenced by `RUNBOOK.md`/`AGENTS.md` do not exist in tree — restore them or drop the references. Tiers unchanged (Tier-1 land P1s; Tier-2 drain/regen/export/CI; Tier-3 IDEAS). No new defects.
 
 **Ladder:** checks green → docs-only commit/push (`MEMORY.md` + `TODO.md` + this entry). Left untouched: `M borg.db` (pre-existing live churn), ~70 untracked fleet/report files. Still blocked on Robert: Muse.ai paste-back or CDP DOM approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.
+
+## 55. Cycle Entry 2026-12-22, /loop 29m pass (shell DOWN — gap correction + parity re-verified, no code changed, no commit)
+
+**Correction (verified file-only this pass):** §54/TODO-79 `VISION.md`/`ROADMAP.md` missing claim is stale — both files exist and were re-read (`VISION.md` 15 lines Borg harvester vision; `ROADMAP.md` v1.2.0 Phase 1-5; `RUNBOOK.md:6` + `AGENTS.md:3` cross-refs resolve). No restore needed.
+
+**Verified by read-back/search:** `routes.go:22-48` 14 GET + 9 POST intact; `intake_enabled`/`research_mode`/`vacuumMu` pins present; both HUDs `normalizeNebula` + `runControlAction` + `controlBusy` + `assimilation-terminal` present; zero `TODO|FIXME|stub` under `src/`; `AGENTS.md`/`RUNBOOK.md`/`VERSION.md` v1.2.0 intact; `landing/**` search empty — Pages CI gap stands (Tier-2).
+
+**Live (verified):** CDP `:9222` 200 reachable; `:5000` 200s `skills null`, `research/status external/627/10820`, `/ bobmarks v1.7.9` (foreign, untouched). No sweep, no tabs touched (pass-22 stands). No POSTs, no deploys, `.env` noted only.
+
+**Ladder:** no checks runnable → no commit/push (this entry uncommitted).
+
+## 56. Cycle Entry 2026-12-22, /loop 29m pass (shell DOWN — full 14-GET matrix + HUD parity, no code changed, no commit)
+
+**Verified live (web_fetch, foreign `:5000`, untouched — all 200, no POSTs, no tabs touched):** `analytics/summary` 11447/627/10820/0/3984 + atlas 17533/14; `atlas/summary` 17533/14 layers; `categories` incl `Unnamed:70`; `bookmarks?limit=2` 11447/5724; `nebula` `{id,x,y,url,category,score}[]` shape; `live-feed` pending rows; `system/logs` v1.2.0 11447/10820/627; `battle-cards` 3 (94.5/99.4/94.8); `timeline` 30 buckets; `tags` 2354 (`auto-pulse`/`assimilated`); `graph` CORE_INTEL nodes+links; prior legs `skills null`, `status external/627`, `/ bobmarks v1.7.9`. CDP `:9222` 200 reachable, Muse tab unconfirmed in truncated slice this pass (unknown, not claimed), no sweep (pass-22 stands).
+
+**Verified by read-back:** both HUDs query all 12 display GETs + `research/status` + `skills` + `bookmarks` (utility `:274-350`, cyber `:335-411`); `runControlAction` on control POSTs; single-UI default holds; zero prod stubs under `src/`; `landing/**` empty.
+
+**Triage — verified vs reported:** verified = 14-GET matrix 200 + HUD parity above; reported = P1 tree pins + foreign-binary ownership (not re-proven beyond GETs); unknown = POST roundtrips/Edge clicks (shell-blocked). P0: none open. P1: shelled build/test + scratch POSTs + Edge clicks + `:5000` owner call + `landing/` Pages CI + `origin/main` merge. P2: vacuum full-run serialization (409 guard holds), notice resets on nav (cosmetic).
+
+**Ladder:** no checks → no commit/push (this entry uncommitted). No POSTs, no deploys, `.env` noted only.
+
+## 57. Cycle Entry 2026-12-22, /loop 29m pass (shell DOWN — build-readiness file-only, no execution, no commit)
+
+**Build paths verified by read-back:** `build.bat` runs `node build-render.js` + `go -C backend build -buildvcs=false` + `go test`; `backend/go.mod` module `bobbybookmarks` go 1.25; `backend/cmd/api/main.go` serves `dist/` + `/atlas(.html)` + `RegisterRoutes` on `PORT` default 5000. No shell execution attempted per sandbox-failure guidance; no POSTs fired; no tabs touched.
+
+**Standing:** Tier-1 execution (go build/test, scratch POSTs, Edge CDP crawl, Muse.ai sweep) stays blocked; prior verified 14-GET matrix preserved. No checks → no commit/push.
+
+## 58. Cycle Entry 2026-12-22, /loop Tier-1 QA file-only (core re-verified, no new gaps, no commit)
+
+**Verified live:** `analytics/summary` 11447/627/10820/0/3984, `skills null`, `research/status external/627`, `/ bobmarks v1.7.9` (all 200, foreign, untouched). Full 14-GET matrix + HUD parity stand as reported from §56 (core 4 re-proven this pass; remaining 10 not re-fetched).
+
+**Verified by read-back:** `routes.go:22-48` 14 GET + 9 POST intact; both HUDs carry `runControlAction` + `normalizeNebula` + `assimilation-terminal`. No new defects; `ROADMAP.md` needs no edit. Shell build/test/POSTs/Edge + commit/push untouched per ladder.
+
+## 59. Cycle Entry 2026-12-22, /loop 29m pass (shell UP - FULL LOOP GREEN, docs commit, no code changed)
+
+**Checks:** `go build -buildvcs=false ./...` OK; `go test -buildvcs=false -count=1 -timeout 280s ./internal/...` GREEN (`api` 8.844s, `worker` 1.754s); `python -m unittest test_borg_memory_skills` 8/8 OK (3.7s). No code changed - no rebuild, no frontend build (`dist` v1.2.0 stands).
+
+**Scratch :5023 roundtrips VERIFIED** (temp DB copies, workspace untouched, PID-only kill, temp removed, PORT restored): status `intake_enabled:false`/`deep_scan`/pending 0 -> start ok -> mode `rapid_ingest` ok -> status read-back `intake_enabled:true`/running/mode -> stop ok -> refresh `normalized:0` -> dedupe `0/0` -> `skills []`. First attempt failed on `Start-Process -ArgumentList @()` validation (no server, no strays); retry without the flag succeeded.
+
+**Live (foreign :5000, untouched):** full 14-GET matrix 200 - summary 11447/627/10820/0/3984, atlas 17533/14, bookmarks 11447/5724, categories incl `Unnamed:70`, timeline 30 buckets, tags 2354, live-feed, logs v1.2.0, battle-cards 3, graph CORE_INTEL, nebula `{id,x,y,url,category,score}[]`, skills `null`, status `external`/627, `/` placeholder. CDP `:9222/json/list` 200, NO `muse.ai` tab this pass (only Copilot/Tampermonkey/Bitwarden/about:blank) - no sweep posted, no tabs touched, no DOM actuation (pass-22 refusal stands); Gemini/ChatGPT tabs absent. `App.tsx` theme switch (not a gate); both HUDs `runControlAction`/`normalizeNebula`/`assimilation-terminal`/`controlBusy`/vacuum/SYNC-reason hold; zero prod stubs under `src/`.
+
+**Ladder:** checks green -> docs-only commit/push. Left untouched: `M borg.db` (pre-existing live churn), ~70 untracked fleet/report files, `.env` noted only. Still blocked on Robert: Muse.ai paste-back or CDP DOM approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge direction.
