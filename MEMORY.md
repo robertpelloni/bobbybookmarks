@@ -176,6 +176,15 @@
 - Read-back/search VERIFIED: `routes.go:22-48` 14 GET + 9 POST intact; zero `TODO|FIXME|stub` under `src/`; both HUDs carry `normalizeNebula`/`runControlAction`/`assimilation-terminal`/`controlBusy`. No new gaps; ROADMAP/CHANGELOG/VISION unchanged.
 - Ladder: no checks → no commit/push (HANDOFF §44 + TODO pass-9 uncommitted). No secrets handled.
 
+## Audit Findings 2026-12-22 /loop 29m pass (Muse Code, shell UP — suite GREEN + scratch roundtrips + CDP/live re-verified, no code changed)
+
+- Checks (escalated shell, BelowNormal): `go build -buildvcs=false` OK; `go test -buildvcs=false -count=1 -timeout 280s ./internal/...` GREEN (`api` 6.863s, `worker` 2.631s). No code changed — no rebuild, no frontend build (`dist/index.html` v1.2.0 title verified on disk).
+- Scratch `:5022` roundtrips VERIFIED on fresh binary against temp DB copies (workspace untouched, PID-only kill, temp removed, `PORT` restored): status `intake_enabled:false`/`deep_scan`/pending 0 → start ok → mode `rapid_ingest` ok → status `intake_enabled:true`/running/mode read-back → stop ok → refresh ok → dedupe ok. First attempt failed on `Start-Process -ArgumentList @()` validation + `PORT` set after launch (no server started, no strays); retry with `PORT` set before launch + wait loop succeeded.
+- Live: CDP `:9222/json/list` 200 (177KB) with `C77D49B4…` entry id-continuous with the prior `Chat — Bobbi` Muse tab (title/URL beyond truncation, unconfirmed this pass); no Gemini/ChatGPT tabs in visible slice; no sweep posted, no tabs touched (pass-22 DOM-automation refusal stands). `:5000/api/research/status` 200 (`external`, pending 627, done 10820, no `intake_enabled` — foreign old binary, untouched; scratch `:5022` pending 0 proves separation).
+- Read-back: `routes.go:22-48` 14 GET + 9 POST intact; both HUDs `runControlAction`/`normalizeNebula`/`assimilation-terminal`/`controlBusy`/vacuum-working/SYNC-disabled-reason present; zero `TODO|FIXME|stub` under `src/`; `dist/index.html` v1.2.0 HUD title; 0 submodules; `.env` noted only, never opened.
+- Gap noted: `VISION.md` + `ROADMAP.md` referenced by `RUNBOOK.md`/`AGENTS.md` do not exist in tree — needs Robert's call (restore or drop the references). Tiers unchanged (Tier-1 land P1s; Tier-2 drain/regen/export/CI; Tier-3 IDEAS). No new defects.
+- Ladder: checks green → docs-only commit/push. Left untouched: `M borg.db` (pre-existing live churn), ~70 untracked fleet/report files. Still blocked on Robert: Muse.ai paste-back or CDP DOM approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.
+
 ## Design Preferences
 - Heavy logging and documentation inside standard markdown formats (`VISION.md`, `ROADMAP.md`, `TODO.md`).
 - Scripts should be contained in a dedicated `scripts/` folder or root based on execution context.
@@ -301,3 +310,18 @@
 - Live VERIFIED via `web_fetch`: CDP `:9222/json/list` 200 with `Chat — Bobbi` tab `C77D49B413F3215864274AF14F43EDBA` (`https://muse.ai/thread/841f6c0d-…`), Borg `:3200` + HyperNexus `:7779`, no Gemini/ChatGPT tabs; no sweep, no tabs touched (pass-22 stands). `:5000` unknown this pass (prior foreign-`bobmarks` word stands as reported).
 - Verified by read-back/search: zero prod stubs (`src/` clean; `backend/` only intent comments `routes.go:539,600`); 0 submodules (`SUBMODULE_INVENTORY.md`); docs secrets scan clean (generic words only; `.env` noted only, never opened); single-UI default holds.
 - Tiers/gaps unchanged (Tier-1 shelled checks; Tier-2 drain/regen/export/landing-CI; Tier-3 IDEAS/Phase-3/5). Ladder: no checks → no commit/push.
+
+## Audit Findings 2026-12-22 /loop 29m pass (shell UP — FULL LOOP GREEN + Edge audit, docs commit)
+
+- Checks (escalated shell): `go build` OK; `go test ./internal/...` GREEN (`api` 0.190s, `worker` 2.704s); `test_borg_memory_skills` 8/8 OK. No code changed.
+- Scratch `:5019` roundtrips VERIFIED (temp copies, cleaned): start/mode/stop read-backs, refresh `0`, dedupe `0/0`, `skills []`. Workspace DBs untouched.
+- Edge `:5021` (agent-browser): cyber + utility all views render, safe controls fire (IMPORT focus, RAW_STREAM→activity, catalog inspect), `console`/`errors` empty, forced-failure banner VERIFIED (`Action failed: Network Error`). Screenshots saved.
+- Live: CDP `:9222` 200 `Chat — Bobbi` tab re-verified (no sweep, pass-22 stands); `:5000` foreign `bobmarks v1.7.8` (untouched); 14-GET matrix 200 + atlas presence earlier this run. Muse.ai public fetch blocked; no Gemini/ChatGPT route.
+- Ladder: checks green → docs-only commit/push. Left: `M borg.db`, ~79 untracked fleet files, `.env` noted only.
+
+## Audit Findings 2026-12-22 /loop 29m pass (shell-free manifest + 14-GET matrix, no code changed)
+
+- Manifest VERIFIED by search (`backend/internal/api/routes.go:22-47`): 14 GET + 9 POST intact (timeline/categories/tags/graph/nebula/summary, live-feed, logs, battle-cards, bookmarks, research/status, download, skills, atlas/summary; POSTs bookmarks/import/refresh/dedupe/start/stop/mode/vacuum/skills) + static `/atlas`, `/atlas.html`, dist SPA.
+- Live VERIFIED via `web_fetch` (foreign `:5000`, untouched, all 200, no POSTs): summary 11447/627/10820, categories incl `Unnamed:70`, bookmarks 11447/5724, logs v1.2.0, timeline 30 buckets, tags 2354, live-feed, battle-cards 3, graph CORE_INTEL, nebula `{id,x,y,url,category,score}[]`, skills `null`, status external/627, atlas 17533/14, `/ bobmarks v1.7.8`. CDP `:9222` 200 reachable; Muse tab unconfirmed in truncated slice this pass (unknown, not claimed); no sweep, no tabs touched (pass-22 stands).
+- HUD VERIFIED by search: `runControlAction` wired to start/stop/dedupe/refresh/vacuum in both HUDs, `research/mode` POST, vacuum 5-min timeout + Working state, SYNC disabled with mirror reason, `normalizeNebula` + `assimilation-terminal` in both; zero handler-less controls.
+- Ladder: shell down → no checks → no commit/push. No POSTs, no deploys, no secrets handled (`.env` noted only).
