@@ -359,3 +359,45 @@
 - Scratch `:5023` roundtrips VERIFIED on temp DB copies (start/mode/stop/refresh/dedupe + read-backs, `skills []`); workspace untouched, temp removed, PORT restored.
 - Live: full 14-GET matrix 200 on foreign `:5000` (untouched); CDP `:9222` 200 with NO Muse tab this pass (no sweep, pass-22 stands); 0 submodules; `.env` noted only.
 - Ladder: checks green -> docs-only commit/push. Left untouched: `M borg.db`, untracked fleet/report files.
+
+## Audit Findings 2026-12-22 /loop 29m pass (shell DOWN — CDP refused + partial GETs + full read-back audit, no code changed)
+
+- Shell DOWN: no `muse.powershell` this leg per sandbox-failure guidance — no git/fetch/build/test/Edge actuation. Git sanitization + Tier-1 execution stay blocked.
+- Live VERIFIED via `web_fetch` (no POSTs, no tabs touched): CDP `:9222/json/list` connection-refused (no Edge this pass; pass-22 DOM-automation refusal stands); `:5000/analytics/summary` 200 (11447/627/10820/0/3984, atlas 17533/14); `:5000/analytics/nebula` 200 `{id,x,y,url,category,score}[]` shape (truncated at fetch cap, contract holds); `:5000/api/skills` 200 `null`; `:5000/api/research/status` 200 (`external`, 627 pending, no `intake_enabled` — foreign old binary, untouched).
+- Read-back VERIFIED by search: `routes.go:22-47` 14 GET + 9 POST intact; both HUDs `runControlAction` (start/stop/dedupe/refresh/vacuum), `normalizeNebula` once per file, `assimilation-terminal`, `actionError`, vacuum-409 + SYNC-disabled-reason present; zero `TODO` prod markers under `src/`. Single-UI default holds.
+- Ladder: no checks → no commit/push (this entry uncommitted). No POSTs, no deploys, no secrets handled (`.env` noted only). Needs Robert: working shell, Muse.ai paste-back or CDP DOM approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.
+
+## Audit Findings 2026-12-23 /loop 29m pass (Muse Code, shell DOWN — CDP slice + :5000 legs verified, no code changed)
+
+- Shell DOWN verified: `muse.powershell` refused (`sandbox enforcement unavailable: windows_elevated setup_required`) — no git/fetch/build/test/Edge actuation, no retry. Git sanitization + Tier-1 execution stay blocked.
+- Live VERIFIED via `web_fetch` (no POSTs, no tabs touched): CDP `:9222/json/list` 200, visible slice extension/Copilot/sync only, NO Muse tab in slice but body truncated at ~6.8KB (prior full lists ~20-195KB) → Muse presence unknown, not claimed; no sweep (pass-22 stands). Foreign `:5000` untouched: `/ bobmarks v1.7.9`, `skills null`, `research/status external/627/10820` (no `intake_enabled`), `atlas/summary` 17533/14 (14 layers).
+- Read-back VERIFIED: `SUBMODULE_INVENTORY.md` 0 submodules; `VERSION.md` v1.2.0; `VISION.md` + `ROADMAP.md` present. Tiers/gaps unchanged (Tier-1 shelled checks; Tier-2 drain/regen/export/landing-CI; Tier-3 IDEAS + Phase-3/5). No new defects.
+- Ladder: no checks → no commit/push (this entry + HANDOFF §65 + TODO line uncommitted). No secrets handled (`.env` noted only).
+
+## Audit Findings 2026-12-23 /loop 29m pass (Muse Code, shell DOWN + CDP/localhost blocked, no code changed)
+
+- Shell DOWN: `muse.powershell` refused (`sandbox enforcement unavailable`) — no git/fetch/build/test/Edge actuation, no retry. Git sanitization + Tier-1 execution stay blocked.
+- Live BLOCKED: CDP `:9222/json/list` connection-refused `os error 10061` (no Edge this pass, no sweep, pass-22 stands); `:5000` `web_fetch` network-access-denied (prior foreign-`bobmarks` word stands as reported, not re-proven).
+- Read-back VERIFIED: `routes.go:22-48` 14 GET + 9 POST intact; `App.tsx` theme switch (not a gate); both HUDs carry `runControlAction`/`normalizeNebula`; zero literal prod markers under `src/`+`backend/` (regex sweep clean); `VERSION.md` v1.2.0; `IDEAS.md` Tier-3 untouched; 0-submodule single-repo scope holds.
+
+## Audit Findings 2026-12-23 /loop 29m pass (Muse Code, shell DOWN — CDP refused + :5000 legs verified, no code changed)
+
+- Shell DOWN: `muse.powershell` refused (`sandbox enforcement unavailable`) — no git/fetch/build/test/Edge actuation, no retry. Git sanitization + Tier-1 execution stay blocked.
+- Live VERIFIED via `web_fetch` (no POSTs, no tabs touched): CDP `:9222/json/list` refused `os error 10061` (no Edge this pass, no sweep, pass-22 stands). Foreign `:5000` untouched: `research/status` 200 (`external`, pending 627, done 10820, no `intake_enabled`), `skills` 200 `null`, `analytics/summary` 200 (11447/627/10820/0/3984, atlas 17533/14), `atlas/summary` 200 (17533/14, 14 layers listed), `/` 200 `bobmarks v1.7.9` placeholder.
+- Read-back VERIFIED by search: `analytics/nebula` route (`backend/internal/api/routes.go:29`) + `normalizeNebula` in both HUDs (`src/CleanUtilityHud.tsx`, `src/CyberKineticHud.tsx`); 14 GET + 9 POST manifest + parity pins hold; `VERSION.md` v1.2.0; `VISION.md`/`ROADMAP.md`/`DEPLOY.md`/`CHANGELOG.md` unchanged (no new gaps, no version bump).
+- Ladder: no checks → no commit/push (this entry + HANDOFF §66 + TODO line uncommitted). No POSTs, no deploys, no tabs touched, no secrets handled (`.env` noted only). Needs Robert: working shell, Muse.ai paste-back or CDP DOM approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.
+- Ladder: no checks → no commit/push (this entry uncommitted). No POSTs, no deploys, no tabs touched, no secrets handled (`.env` noted only). Needs Robert: working shell, Muse.ai paste-back or CDP DOM approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.
+
+## Audit Findings 2026-12-23 /loop 29m pass (Muse Code, shell DOWN — CDP refused + :5000 full legs verified, no code changed)
+
+- Shell DOWN verified: `muse.powershell` refused (`sandbox enforcement unavailable`) — no git/fetch/build/test/Edge actuation, no retry. Git sanitization + Tier-1 execution stay blocked.
+- Live VERIFIED via `web_fetch` (no POSTs, no tabs touched): CDP `:9222/json/list` refused `os error 10061` (no Edge endpoint, no sweep, pass-22 stands). Foreign `:5000` untouched: `skills` 200 `null`, `research/status` 200 (`external`, pending 627, done 10820, no `intake_enabled`), `analytics/summary` 200 (11447/627/10820/0/3984, atlas 17533/14), `atlas/summary` 200 (17533/14, 14 layers listed), `/` 200 `bobmarks v1.7.9` placeholder, `nebula` `{id,x,y,url,category,score}[]` shape (truncated at fetch cap, contract holds).
+- Read-back VERIFIED by search: `RegisterRoutes`/`intake_enabled`/`research_mode`/`vacuumMu`/`getSkillExecutions` hits in `backend/internal/api`; `runControlAction`/`normalizeNebula`/`assimilation-terminal`/`controlBusy` in both HUDs; manifest 14 GET + 9 POST holds; 0 submodules; `VERSION.md` v1.2.0.
+- Tier-2/3 read-only: `landing/` absent (Pages CI gap stands, Tier-2); IDEAS + Phase-3/5 + self-healing/debates untouched (Tier-3). No new defects — no ROADMAP entries.
+- Ladder: no checks → no commit/push (this entry uncommitted). No POSTs, no deploys, no tabs touched, no secrets handled (`.env` noted only). Needs Robert: working shell, Muse.ai paste-back or CDP DOM approval, Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.
+
+## Audit Findings 2026-12-23 /loop 29m pass (Muse Code, shell UP — FULL LOOP GREEN + scratch roundtrips, no code changed)
+
+- Checks (escalated shell): `go build -buildvcs=false` OK; `go test -buildvcs=false -count=1 ./internal/...` GREEN (`api` 1.076s, `worker` 1.584s); `python -m unittest test_borg_memory_skills` 8/8 OK; `git fetch --all --tags` done, branch `p1-verify-v1.2.0`, 0 submodules. No code changed — no rebuild, no frontend build.
+- Live: CDP `:9222/json/list` 200 reachable (`[ {` body), `muse.ai` grep empty this pass (no Muse tab, no sweep, pass-22 stands, no tabs touched); `:5000/api/research/status` 200 `external`/627/10820 pending-0 scratch separation proven (foreign binary, untouched). Scratch `:5011` roundtrips VERIFIED on temp copies (start→running read-back, mode `rapid_ingest` + bad-mode 400, stop→false, refresh `normalized:0`, dedupe `0/0`, `skills []`); workspace DBs untouched, PID-only kill, temp removed.
+- Ladder: checks green → docs-only commit/push. Left untouched: `M borg.db` (pre-existing churn), ~79 untracked fleet/report files, `.env` noted only. Still blocked on Robert: Muse.ai paste-back/CDP approval (no tab this pass), Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.

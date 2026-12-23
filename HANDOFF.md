@@ -609,3 +609,49 @@
 **Tier-2 deferred with reasons:** drain via `deep_research.py` NOT run — needs LLM calls (billing/quota) + model-name decision, both Robert's call per ladder; `atlas.html` regen NOT run — rewrites 21MB tracked file + layer docs, needs a dedicated long session. No code changed by hand; no POSTs to live DBs.
 **Dual-agent:** CDP `:9222/json/list` 200 re-checked (cache-hit, same set: 3x `about:blank`, `edge://welcome-new-device`, extension workers) — NO Muse tab twice running → sweep blocked, nothing fabricated, no tabs touched.
 **Ladder:** export is a tracked deliverable → commit/push HANDOFF + TODO + `exports/public_registry.html`. Left untouched: MEMORY.md (another pass's +7), `M borg.db` churn, other untracked fleet files, `.env`, foreign `:5000`, user tabs.
+
+## 65. Cycle Entry 2026-12-23, /loop 29m pass (shell DOWN — CDP slice + :5000 legs verified, no code changed, no commit)
+
+**Verified live (web_fetch, no POSTs, no tabs touched):** CDP `:9222/json/list` 200; visible slice = extension pages (Tampermonkey/Bitwarden/close-tabs/setup), Copilot, sync dialog — NO Muse tab in the visible slice, but the body truncated at ~6.8KB (prior full lists run ~20–195KB), so Muse presence is unknown this pass, not claimed. No sweep posted (pass-22 refusal stands). Foreign `:5000` untouched: `/` 200 `bobmarks v1.7.9` placeholder; `skills` 200 `null` (fix not deployed there); `research/status` 200 (`external`, 627 pending, 10820 done, no `intake_enabled`); `atlas/summary` 200 (17533/14, all 14 layers listed).
+
+**Verified by read-back:** `SUBMODULE_INVENTORY.md` 0 submodules (single-repo scope); `VERSION.md` v1.2.0; `VISION.md` + `ROADMAP.md` present (no restore needed); `TODO.md` (89 lines) + `MEMORY.md` tails re-read — Tier-1/2/3 standing unchanged, no new defects, no doc changes needed beyond this entry.
+
+**Environment refusal:** `muse.powershell` → `sandbox enforcement unavailable: windows_elevated setup_required` (command never started, no retry) → no git/fetch/build/test/Edge actuation. No code changed.
+
+**Ladder:** no checks runnable → no commit/push (this entry + MEMORY/TODO lines uncommitted). No POSTs, no deploys, no tabs touched, no secrets handled (`.env` noted only, never opened). Blocked on Robert: working shell (or Tier-1 green loop from his machine), `:5000` ownership, Muse.ai route (no confirmed tab), Gemini/ChatGPT route, `origin/main` merge.
+
+## 66. Cycle Entry 2026-12-23, /loop 29m pass (shell DOWN — CDP refused + :5000 legs verified, no code changed, no commit)
+
+**Verified live (web_fetch, no POSTs, no tabs touched):** CDP `:9222/json/list` refused `os error 10061` (no Edge endpoint this pass, no sweep, pass-22 DOM-automation refusal stands). Foreign `:5000` untouched: `research/status` 200 (`external`, pending 627, done 10820, no `intake_enabled` — old binary), `skills` 200 `null` (fix not deployed there), `analytics/summary` 200 (11447 total / 627 pending / 10820 done / 0 dups / 3984 catalog, atlas 17533/14), `atlas/summary` 200 (17533 entries / 14 layers listed), `/` 200 `bobmarks v1.7.9` placeholder (sibling drift v1.7.8→v1.7.9, untouched).
+
+**Verified by read-back/search:** `analytics/nebula` route present (`backend/internal/api/routes.go:29`); `normalizeNebula` present in both HUDs (`src/CleanUtilityHud.tsx`, `src/CyberKineticHud.tsx`); 14 GET + 9 POST manifest + parity pins (vacuum-409, intent flags, refresh-Unnamed, enriched-first dedupe, skills-`[]`, SYNC-disabled-reason, theme-switch-not-a-gate) hold; 0 submodules; `VERSION.md` v1.2.0.
+
+**Gap extraction:** no new defects — `ROADMAP.md`/`VISION.md`/`DEPLOY.md`/`CHANGELOG.md` unchanged (no version bump without verified build, no doc drift). Tier-1 still needs shelled build/test/scratch-POSTs/Edge-clicks; Tier-2 drain/regen/export/landing-CI open; Tier-3 IDEAS + Phase-3/5 + self-healing/debates open.
+
+**Environment refusal:** `muse.powershell` → `sandbox enforcement unavailable: windows_elevated setup_required` (never started, no retry) → no git/fetch/build/test/Edge actuation. No code changed.
+
+**Ladder:** no checks runnable → no commit/push (this entry + MEMORY entry + TODO line uncommitted). No POSTs, no deploys, no tabs touched, no secrets handled (`.env` noted only, never opened). Blocked on Robert: working shell, `:5000` ownership, Muse.ai paste-back or CDP DOM approval, Gemini/ChatGPT route, `origin/main` merge.
+
+## 67. Cycle Entry 2026-12-23, /loop 29m pass (shell DOWN — CDP refused + :5000 full legs verified, no code changed, no commit)
+
+**Verified live (web_fetch, no POSTs, no tabs touched):** CDP `:9222/json/list` refused `os error 10061` (no Edge endpoint this pass, no sweep, pass-22 DOM-automation refusal stands). Foreign `:5000` untouched: `skills` 200 `null`, `research/status` 200 (`external`, pending 627, done 10820, no `intake_enabled`), `analytics/summary` 200 (11447/627/10820/0/3984, atlas 17533/14), `atlas/summary` 200 (17533/14, 14 layers), `/` 200 `bobmarks v1.7.9` placeholder, `nebula` `{id,x,y,url,category,score}[]` shape (truncated at fetch cap, contract holds).
+
+**Verified by read-back/search:** `RegisterRoutes`/`intake_enabled`/`research_mode`/`vacuumMu`/`getSkillExecutions` in `backend/internal/api`; `runControlAction`/`normalizeNebula`/`assimilation-terminal`/`controlBusy` in both HUDs; 14 GET + 9 POST manifest + parity pins hold; 0 submodules; `VERSION.md` v1.2.0.
+
+**Tier-2/3 read-only:** `landing/` absent (Pages CI gap stands); IDEAS + Phase-3/5 + self-healing/debates untouched. No new defects — no ROADMAP entries.
+
+**Ladder:** no checks runnable → no commit/push (this entry + MEMORY + TODO lines uncommitted). No POSTs, no deploys, no tabs touched, no secrets handled (`.env` noted only). Blocked on Robert: working shell, `:5000` ownership, Muse.ai paste-back or CDP DOM approval, Gemini/ChatGPT route, `origin/main` merge.
+
+## 68. Cycle Entry 2026-12-23, /loop 29m pass (shell UP — FULL LOOP GREEN + scratch roundtrips, docs commit, no code changed)
+
+**Sanitization:** `git fetch --all --tags` done (origin + upstream synced); branch `p1-verify-v1.2.0`; `git submodule status` empty (0 submodules); no merges (main would regress v1.2.0 — needs Robert); `M borg.db` pre-existing churn left uncommitted; ~79 untracked fleet/report `*.md` left in place; `.env` at root noted only, never opened.
+
+**Checks (escalated shell, no code changed):** `go build -buildvcs=false` OK; `go test -buildvcs=false -count=1 ./internal/...` GREEN (`api` 1.076s, `worker` 1.584s); `python -m unittest test_borg_memory_skills` 8/8 OK. No frontend rebuild (`dist/` untouched).
+
+**Scratch `:5011` roundtrips (temp copies, workspace untouched, PID-only kill, temp removed):** status `intake_enabled:false`/`deep_scan`/pending 0 → start → status `intake_enabled:true`/running read-back → mode `rapid_ingest` ok + bad-mode 400 → stop → refresh `normalized:0` → dedupe `0/0` → `skills []`. First start attempt failed on empty `-ArgumentList` (no server, no strays); retry with `PORT` set before launch succeeded.
+
+**Live/dual-agent (read-only, no tabs touched):** CDP `:9222/json/list` 200 reachable (`[ {` body), `muse.ai` grep empty this pass (no Muse tab, no sweep, pass-22 stands); `:5000/api/research/status` 200 (`external`, 627 pending, 10820 done — foreign old binary, untouched). No Gemini/ChatGPT tabs, no POSTs to live DBs, no deploys.
+
+**Tiers/gaps:** no new defects — manifest 14 GET + 9 POST + parity pins hold; Tier-1 needs Edge click-through (no browser tool this session); Tier-2 drain (LLM billing + model decision) + atlas regen (long session) + landing CI open; Tier-3 IDEAS + Phase-3/5 + self-healing/debates open. No ROADMAP/VISION/CHANGELOG edits.
+
+**Ladder:** checks green → docs-only commit/push (TODO + MEMORY + this entry). Still blocked on Robert: Muse.ai route (no tab this pass — paste-back or CDP approval), Gemini/ChatGPT route, `:5000` ownership, `origin/main` merge.
